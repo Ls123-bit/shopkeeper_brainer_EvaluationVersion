@@ -174,9 +174,9 @@ class DocumentSplitNode(BaseNode):
 
         """
 
-        # 1. 切分
+        # 1. 切分   current_sections 对象的长度至少要大于 sections对象的长度
         current_sections = []
-        for section in sections:
+        for section in sections:#为什么用extend：比如说列表里面有两个元素1和2 这个方法得到列表3和4  如果extend换位appened 会在原来的current_section列表的后面又加上一个元素 不过是列表元素【3，4】列表的元素  而我想要的是1 2 3  4 全都是基本的元素
             current_sections.extend(self._split_long_section(section, max_content_length))
 
         # 2. 合并
@@ -184,7 +184,7 @@ class DocumentSplitNode(BaseNode):
 
         return final_sections
 
-    def _split_long_section(self, section: Dict[str, Any], max_content_length: int) -> List[Dict[str, Any]]:
+    def _split_long_section(self, section: Dict[str, Any], max_content_length: int) -> List[Dict[str, Any]]:#返回列表 也是为什么上面要是用extend的原因
         """
         切分的章节内容
         Args:
@@ -198,11 +198,12 @@ class DocumentSplitNode(BaseNode):
         """
 
         # 1. 获取section对象的属性
-        body = section.get('body')  # 行内容
+        body = section.get('body')  # 行内容  chunk既包含body又包含title
         title = section.get('title')  # 标题
         parent_title = section.get('parent_title')  # 父标题
         file_title = section.get('file_title')  # 文档标题
 
+#标题如果很长 只截取前80个出来
         if len(title) > 80:
             title = title[:80]  # 防御性编程：title 本身就超长的极端情况
 
@@ -217,9 +218,9 @@ class DocumentSplitNode(BaseNode):
         # 3. 获取总长度【标题(前缀)+body】
         total_length = len(title_prefix) + len(body)
 
-        # 4. 判断总长度是否超过阈值
+        # 4. 判断总长度是否超过阈值  尽管方法是切分长的 但是还是要判断下是否真是需要切分的长的
         if total_length <= max_content_length:
-            return [section]
+            return [section]  #返回列表？
 
         # 5. 能切分的内容长度计算出来（body）
         body_length = max_content_length - len(title_prefix)
@@ -227,17 +228,17 @@ class DocumentSplitNode(BaseNode):
             return [section]  # 防御性编程：title 本身就超长的极端情况
 
         # 6. 切分(6.1 用谁切:LangChain的切分器:递归切分器 6. 去切谁:body)
-        # 6.1 切分器对象  # 1. chunk_size:chunk块的大小  2.chunk_overlap块与块之间的重叠的字符数  3. separators：分割符 【"\n\n",'\n',' ',''】
+        # 6.1 切分器对象  # 1. chunk_size:chunk块的大小  2.chunk_overlap块与块之间的重叠的字符数  3. separators：分割符 【"\n\n",'\n',' ',''】四个分别是：段落的分隔符 换行的分隔符 空格的分隔符 字符集的分隔符  character.py里面默认的四个 也可以自定义
         text_spliter = RecursiveCharacterTextSplitter(
-            chunk_size=body_length,
-            chunk_overlap=0,
+            chunk_size=body_length,#切片器是对body进行切分的 所以 chunksize并不是max content length
+            chunk_overlap=0,  #递归切分器的此值可以设置为0 不用去考虑上个窗口和这个窗口之间要保留一些重复的值
             separators=["\n\n", "\n", "。", "？", "！", "；", ".", "?", "!", ';', " ", ""],
             keep_separator=True)
 
-        # 6.2 切分器对象切分
+        # 6.2 切分器对象切分  调用API：1.如果调用split_test返回的是list字符串 2.如果调用的是splt_document返回的是listdocument对象
         sections = text_spliter.split_text(body)
 
-        # 6.3 判断
+        # 6.3 判断  如果还是等于1 代表没有切开
         if len(sections) == 1:
             return [section]
 
@@ -274,16 +275,16 @@ class DocumentSplitNode(BaseNode):
 
         """
 
-        current_section = current_sections[0]
+        current_section = current_sections[0]#当前section作为第一个基准
         final_sections = []
 
         # 2. 遍历合并
         for next_section in current_sections[1:]:
-            same_parent = (current_section['parent_title'] == next_section['parent_title'])
-            if same_parent and len(current_section.get('body')) < min_content_length:
+            same_parent = (current_section['parent_title'] == next_section['parent_title'])  #当前的和下一个的parent是否相等
+            if same_parent and len(current_section.get('body')) < min_content_length:#并且当前的比我们的min_content_length还小就合并 （是只往前看的）
                 # 合并 body
                 current_section['body'] = (
-                        current_section.get('body').rstrip() + "\n\n" + next_section.get('body').lstrip()
+                        current_section.get('body').rstrip() + "\n\n" + next_section.get('body').lstrip() #将前面的右边的空格踢掉 再将后面的左边的空格踢掉
                 )
                 # 标题回退为父标题
                 current_section['title'] = current_section['parent_title']
@@ -340,7 +341,7 @@ class DocumentSplitNode(BaseNode):
 if __name__ == '__main__':
     document_split_node = DocumentSplitNode()
 
-    md_path = r"D:\develop\develop\workspace\pycharm\BJ251208\shopkeeper_brain\knowledge\processor\import_processor\temp_dir\万用表的使用_new.md"
+    md_path = r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用_new.md"
 
     with open(md_path, "r", encoding="utf-8") as f:
         md_content = f.read()
@@ -348,6 +349,6 @@ if __name__ == '__main__':
     init_state = {
         "md_content": md_content,
         "file_title": "万用表的使用",
-        "file_dir": r"D:\develop\develop\workspace\pycharm\BJ251208\shopkeeper_brain\knowledge\processor\import_processor\temp_dir"
+        "file_dir": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
     }
     document_split_node.process(init_state)

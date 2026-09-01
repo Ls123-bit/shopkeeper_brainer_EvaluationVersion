@@ -55,7 +55,7 @@ class AIClients(BaseClientManager):
     # ── LLM ──
     @classmethod
     def get_llm_client(cls, response_format: bool = True) -> ChatOpenAI:
-        if response_format:
+        if response_format:#两处懒加载的应用：https://www.doubao.com/thread/xofPbZLhQKIZeL9hZ
             return cls._get_or_create("_openai_llm_json_client", cls._openai_llm_response_json_lock,
                                       lambda: cls._create_llm_client(response_format))
         else:
@@ -71,16 +71,17 @@ class AIClients(BaseClientManager):
             base_url = cls._require_env("OPENAI_API_BASE")
             model_name = cls._require_env('LLM_DEFAULT_MODEL')
 
+            # 调用get_llm_client 可能返回普通字符串 可能返回json字符串  如果response_format是假的 那么在下面的model_kwargs就是空的 但是外层调用方不会操纵_create_llm_client 只会操纵get_llm_client 期待未来调用get_llm_client的时候
             model_kwargs = {}
             if response_format:
                 model_kwargs['response_format'] = {"type": "json_object"}
 
             llm_client = ChatOpenAI(
                 model_name=model_name,
-                temperature=0,
+                temperature=0,#值越小 越稳定一些
                 openai_api_key=api_key,
                 openai_api_base=base_url,
-                model_kwargs=model_kwargs
+                model_kwargs=model_kwargs #可以控制json的输出
             )
             logger.info(f"OpenAI LLM 客户端初始化成功")
             return llm_client
@@ -91,7 +92,7 @@ class AIClients(BaseClientManager):
             raise ConnectionError(f"OpenAI 连接失败: {e}") from e
 
     # ── BGE-M3嵌入模型客户端 ──
-    @classmethod
+    @classmethod  #类方法
     def get_bge_m3_client(cls):
         return cls._get_or_create("_bge_m3_client", cls._bge_m3_lock, cls._create_bge_m3_client)
 

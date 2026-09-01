@@ -49,6 +49,7 @@ class BaseClientManager:
             if instance is not None:
                 return instance
 
-            instance = factory()
+            instance = factory() #只有走到这一行 才会执行item_name_recognition_node这个里面的get_vlm_client 因为里面的第三个参数为cls._create_vlm_client
+
             setattr(cls, attr_name, instance)
             return instance

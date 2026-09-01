@@ -46,7 +46,7 @@ class EmbeddingChunksNode(BaseNode):
         state['chunks'] = final_chunks
         # 5. 返回
         return state
-
+#校验状态
     def _validate_state(self, state: ImportGraphState) -> List[Dict[str, Any]]:
         # 1. 获取chunks
         chunks = state.get('chunks')
@@ -60,7 +60,7 @@ class EmbeddingChunksNode(BaseNode):
 
             # 校验单个chunk
             if not isinstance(chunk, dict):
-                raise ValidationError(
+                raise ValidationError( #
                     message=f"[chunk_{index + 1}] 类型和期望的类型不匹配，实际的类型{type(chunk).__name__}",
                     node_name=self.name)
 

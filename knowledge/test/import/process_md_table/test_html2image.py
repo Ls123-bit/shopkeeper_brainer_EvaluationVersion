@@ -14,4 +14,4 @@ html_content = """
 </table>
 """
 
-hti.screenshot(html_str=html_content, save_as="table.png", size=(800, 400))
+hti.screenshot(html_str=html_content, save_as="table1.png", size=(800, 400))#分辨率 800×400

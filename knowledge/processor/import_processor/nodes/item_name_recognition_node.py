@@ -20,7 +20,7 @@ class ItemNameRecognitionNode(BaseNode):
         主要职责：
         1. 负责利用LLM提取商品的具体型号（名）
         2. 嵌入商品具体型号（名）
-        3. 存储到Milvus中（MySQL：模糊查询的时候不会考虑语义）
+        3. 存储到Milvus中（MySQL：模糊查询的时候不会考虑语义  ）
         Args:
             state:
 
@@ -37,7 +37,7 @@ class ItemNameRecognitionNode(BaseNode):
         # 3. 调用LLM模型 提取商品名
         item_name = self._recognition_item_name(item_name_context, file_title)
 
-        # 4. 向量化(嵌入模型：1.OpenAIEmbedding(OpenAI) 2.文本嵌入模型（text-embedding-v(x))（灵积服务平台：dashscope） 3.bge(bge-m3))：混合向量[稠密：相似性匹配、稀疏：精确匹配]
+        # 4. 向量化(嵌入模型：1.OpenAIEmbedding(OpenAI) 2.文本嵌入模型（text-embedding-v(x))（灵积服务平台：dashscope） 3.bge(bge-m3))：混合向量[稠密：相似性匹配、稀疏：精确匹配]  前两种只支持稠密向量的生成 并不支持稀疏向量的生成
         dense_vector, sparse_vector = self._embedding_item_name(item_name)
 
         # 5. 入库
@@ -48,6 +48,7 @@ class ItemNameRecognitionNode(BaseNode):
 
         return state
 
+#参数校验
     def _validate_state(self, state) -> Tuple[str, List, int]:
         """
 
@@ -58,7 +59,7 @@ class ItemNameRecognitionNode(BaseNode):
 
         """
 
-        # 1. 获取文档标题(商品具体型号[名]兜底)
+        # 1. 获取文档标题(商品具体型号[名]兜底：如果LLM没有提取出来商品名 我们可以使用file_title兜底)
         file_title = state.get('file_title')
 
         # 2. 判断文档标题
@@ -72,7 +73,7 @@ class ItemNameRecognitionNode(BaseNode):
         if not chunks or not isinstance(chunks, list):
             raise StateFieldError(node_name=self.name, field_name='chunks', expected_type=list)
 
-        # 5. 获取item_name_chunk_k(3) 以及item_name_chunk_size(2500)
+        # 5. 获取item_name_chunk_k(3) 以及item_name_chunk_size(2500)   在config里面设置的
         item_name_chunk_k = self.config.item_name_chunk_k
 
         if not item_name_chunk_k or item_name_chunk_k <= 0:
@@ -81,6 +82,7 @@ class ItemNameRecognitionNode(BaseNode):
         # 6. 返回
         return file_title, chunks, item_name_chunk_k
 
+#构建商品识别的上下文
     def _prepare_llm_context(self, chunks: List[Dict], item_name_chunk_k: int) -> str:
         """
         准备商品名识别的上下文
@@ -94,7 +96,7 @@ class ItemNameRecognitionNode(BaseNode):
 
         # 1. 遍历
         final_context = []
-        for index, chunk in enumerate(chunks[:item_name_chunk_k]):
+        for index, chunk in enumerate(chunks[:item_name_chunk_k]):#取前三个chunk的
 
             # 1.1 不是字典类型 直接过滤掉该块
             if not isinstance(chunk, dict):
@@ -122,7 +124,7 @@ class ItemNameRecognitionNode(BaseNode):
         # 2.1 获取商品名识别的llm系统提示词
         system_prompt = ITEM_NAME_SYSTEM_PROMPT
 
-        # 2.2 获取商品名识别的llm用户提示词
+        # 2.2 获取商品名识别的llm用户提示词     调用的是最底层的format方法？
         user_prompt = ITEM_NAME_USER_PROMPT_TEMPLATE.format(file_title=file_title, context=item_name_context)
 
         try:
@@ -133,18 +135,18 @@ class ItemNameRecognitionNode(BaseNode):
             ])
 
             # 4. 获取AI回复的具体内容
-            llm_result = llm_response.content.strip('')
-            if not llm_result or llm_result == 'UNKNOWN':
+            llm_result = llm_response.content.strip('')#去掉回复中的内容
+            if not llm_result or llm_result == 'UNKNOWN':  #规定来源于 import_prompts文件
                 self.logger.error(f"LLM提取商品名失败，降级使用文件标题{file_title}作为商品名兜底")
                 return file_title
 
             self.logger.info(f"LLM为文档：{file_title} 提取的商品名：{llm_result}")
             return llm_result
-        except Exception as e:
+        except Exception as e:#只要涉及IO 文件的读写和网络的读写 最好加上一个except
             self.logger.error(f"LLM提取商品名失败，降级使用文件标题{file_title}作为商品名: {str(e)}")
             return file_title
 
-    def _embedding_item_name(self, item_name: str) -> Tuple[Optional[List], Optional[Dict[str, Any]]]:
+    def _embedding_item_name(self, item_name: str) -> Tuple[Optional[List], Optional[Dict[str, Any]]]:#稠密向量放在第一个位置 list列表 稀疏向量放在第二个位置 字典
         """
         商品名嵌入
         Args:
@@ -169,8 +171,10 @@ class ItemNameRecognitionNode(BaseNode):
             dense_vector = vector_result.get('dense')[0].tolist()
             # 3.2 获取稀疏向量矩阵csr(解开)
             sparse_csr = vector_result.get('sparse')
+
+
             # 3.1 获取行索引
-            start_index = sparse_csr.indptr[0]
+            start_index = sparse_csr.indptr[0]  #todo
             end_index = sparse_csr.indptr[1]
             # 3.2 获取token_id
             token_id = sparse_csr.indices[start_index:end_index].tolist()
@@ -178,23 +182,27 @@ class ItemNameRecognitionNode(BaseNode):
             weight = sparse_csr.data[start_index:end_index].tolist()
             # 3.4 构建{"token_id":weight}字典结构
 
-            sparse_vector = dict(zip(token_id, weight))
+            sparse_vector = dict(zip(token_id, weight))#zip函数可以传进两个可迭代的对象进去  token_id和weight两者之间一一对应
+
+
+
             self.logger.info(f"计算出来的稠密向量的维度: {len(dense_vector)}")
             return dense_vector, sparse_vector
+
         except Exception as e:
             self.logger.error(f"BGE-M3嵌入模型计算{item_name}向量失败 原因：{str(e)}")
             return None, None
 
     def _insert_milvus(self, dense_vector: List, sparse_vector: Dict[str, Any], file_title: str, item_name: str):
         """
-        将LLM识别到的商品名保存到Milvus数据库中
+        将LLM识别到的商品名保存到Milvus数据库中   字典里面塞进去几个key =这一行记录里面有几个列
         row行记录{"dense_vector":"值","sparse_vector":"值","file_title":"文档","item_name":"商品名"}
         Args:
             dense_vector: 商品名稠密向量
             sparse_vector: 商品名稀疏向量
             file_title: 文档名
             item_name:   商品名
-
+            四样一行存进去
         Returns:
         """
 
@@ -223,7 +231,7 @@ class ItemNameRecognitionNode(BaseNode):
             if not milvus_client.has_collection(item_name_collection_name):
                 self._create_item_name_collection(item_name_collection_name, milvus_client)
 
-            # 6. 构建数据行
+            # 6. 构建数据 行
             item_name_data_row = {
                 "file_title": file_title,
                 "item_name": item_name,
@@ -249,7 +257,7 @@ class ItemNameRecognitionNode(BaseNode):
         """
         # 1. 创建schema约束
         schema = milvus_client.create_schema()
-        # 1.1 创建主键字段约束
+        # 1.1 创建主键字段约束   milvus的硬性要求 每一行必须要有一个主键列
         schema.add_field(field_name="pk", datatype=DataType.VARCHAR, is_primary=True, auto_id=True, max_length=10)
 
         # 1.2 创建标量字段的约束
@@ -257,7 +265,7 @@ class ItemNameRecognitionNode(BaseNode):
         schema.add_field(field_name="item_name", datatype=DataType.VARCHAR, max_length=65535)
 
         # 1.3 创建向量字段的约束
-        schema.add_field(field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=1024)
+        schema.add_field(field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=1024)#稠密的有维度
         schema.add_field(field_name="sparse_vector", datatype=DataType.SPARSE_FLOAT_VECTOR)
 
         # 2. 创建索引(标量字段建立索引 向量字段建立索引)
@@ -273,7 +281,7 @@ class ItemNameRecognitionNode(BaseNode):
             field_name="sparse_vector",
             index_name="sparse_vector_index",
             index_type="SPARSE_INVERTED_INDEX",
-            metric_type="IP"  # 只有IP 和BM25
+            metric_type="IP"  # 只有IP使用点积衡量相似性 和BM25通常用于全文检索 侧重于文本相似性
         )
 
         # 3. 创建集合
@@ -295,7 +303,7 @@ class ItemNameRecognitionNode(BaseNode):
         """
         # 1. 更新chunk的item_name
         for chunk in chunks:
-            chunk['item_name'] = item_name
+            chunk['item_name'] = item_name#写的这行代码可以影响state里面的chunks 是引用 在取的时候是在state里面取得 ：3.获取chunks（供LLM作为上下文信息 chunks=state.get("chunks)）
 
         # 2. 更新state中的item_name
         state['item_name'] = item_name
@@ -308,7 +316,7 @@ if __name__ == '__main__':
 
     # 1. 读取chunk.json
     temp_dir = Path(
-        r"D:\develop\develop\workspace\pycharm\BJ251208\shopkeeper_brain\knowledge\processor\import_processor\temp_dir")
+        r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir")
 
     chunk_json_path = temp_dir / "chunks.json"
     output_path = temp_dir / "chunks_item_name.json"

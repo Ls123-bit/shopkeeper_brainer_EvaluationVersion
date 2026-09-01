@@ -5,6 +5,6 @@ text = "苹果的颜色是红色的[SEP]香蕉的颜色是黄色的[SEP]橘子�
 splitter_false = RecursiveCharacterTextSplitter(
     chunk_size=1,
     chunk_overlap=0,
-    keep_separator=False
+    keep_separator=False  #不保留指定的分隔符
 )
 print(splitter_false.split_text(''))
