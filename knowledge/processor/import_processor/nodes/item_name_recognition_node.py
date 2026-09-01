@@ -257,7 +257,7 @@ class ItemNameRecognitionNode(BaseNode):
         """
         # 1. 创建schema约束
         schema = milvus_client.create_schema()
-        # 1.1 创建主键字段约束   milvus的硬性要求 每一行必须要有一个主键列
+        # 1.1 创建主键字段约束   milvus的硬性要求 每一行必须要有一个主键列           检索的时候 不是根据主键去找的 而是根据向量值去找的 如果要是根据主键去找行记录的话 那么主键的类型应该为varchar
         schema.add_field(field_name="pk", datatype=DataType.VARCHAR, is_primary=True, auto_id=True, max_length=10)
 
         # 1.2 创建标量字段的约束

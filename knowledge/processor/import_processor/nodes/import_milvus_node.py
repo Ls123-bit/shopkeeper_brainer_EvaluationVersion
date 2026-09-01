@@ -7,14 +7,14 @@ from knowledge.processor.import_processor.exceptions import StateFieldError, Val
 from knowledge.utils.client.storage_clients import StorageClients
 
 
-@dataclass
+@dataclass #**数据类装饰器**，用来简化只用来存数据的类，自动帮你生成样板代码：`__init__`、`__repr__`、`__eq__` 等魔法方法，不用手写。
 class _SCALAR_FIELD_SPC:
-    field_name: str
+    field_name: str     #设计的小巧思 定义的属性名和字段名一摸一样   对于标量来说 很容易发生变化 不想一行行的加记录 所以抽象出这个方法
     datatype: DataType
-    max_length: Optional[int] = None
+    max_length: Optional[int] = None#这个字段不是所有标量字段在定义的时候都会定义到的
 
-
-_SCALAR_FIELDS: [_SCALAR_FIELD_SPC] = (
+#成员变量
+_SCALAR_FIELDS: [_SCALAR_FIELD_SPC] = ( #元组是可以迭代的 可以对_SCALAR_FIELDS这个成员进行遍历 可以按切片访问 加了sequence以后 写api有参数的提示
     _SCALAR_FIELD_SPC(field_name="content", datatype=DataType.VARCHAR, max_length=65535),
     _SCALAR_FIELD_SPC(field_name="title", datatype=DataType.VARCHAR, max_length=65535),
     _SCALAR_FIELD_SPC(field_name="parent_title", datatype=DataType.VARCHAR, max_length=65535),
@@ -38,12 +38,13 @@ class _MilvusSchemaBuilder():
 
         Returns:
         enable_dynamic_field:动态字段：添加数据的时候可以提供在静态字段基础上额外的字段---静态字段（提前定义的）：
+        把标量字段的那些比较核心的先作为静态字段定义出来
 
         """
         # 1. 创建schema
         schema = milvus_client.create_schema(enable_dynamic_field=True)
 
-        # 2. 添加字段约束
+        # 2. 添加字段约束     一个chunk未来作为milvus里面的一条记录 主键起个名字未来可作为chunk的唯一标识
         # 2.1 添加主键字段的约束 auto_id:1.能够自动生成值  2. 在一定的时间内有顺序 3.插入记录的时候无需提供该字段
         schema.add_field(field_name="chunk_id", datatype=DataType.INT64, is_primary=True, auto_id=True)
 
@@ -51,16 +52,16 @@ class _MilvusSchemaBuilder():
         schema.add_field(field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=dim)
         schema.add_field(field_name="sparse_vector", datatype=DataType.SPARSE_FLOAT_VECTOR)
 
-        # 2.3 添加标量字段的约束[标量字段个数：5个]
+        # 2.3 添加标量字段的约束遍历每一个实例对象 拿到成员去迭代他[标量字段个数：5个（content,title,parent_title,file_title,item_name）]
         for spec in _SCALAR_FIELDS:
             kwargs: Dict = {
                 "field_name": spec.field_name,
                 "datatype": spec.datatype
             }
-            if spec.max_length:
+            if spec.max_length:#如果有max_length的话
                 kwargs['max_length'] = spec.max_length
 
-            schema.add_field(**kwargs)
+            schema.add_field(**kwargs)#字典 将kwargs解包 将其中的每一个key作为一个关键字 对应的value给到这个关键字
 
         return schema
 
@@ -70,7 +71,7 @@ class _MilvusInserter:
     def __init__(self, milvus_client: MilvusClient, collection_name: str):
         self._milvus_client = milvus_client
         self._collection_name = collection_name
-
+    #实例方法？ todo
     def insert_rows(self, data: List[Dict[str, Any]]):
         # 1. 插入
         inserted_result = self._milvus_client.insert(collection_name=self._collection_name, data=data)
@@ -79,7 +80,7 @@ class _MilvusInserter:
         chunk_ids = inserted_result.get('ids')
 
         # 3. 回填到chunk中
-        for chunk_id, chunk in zip(chunk_ids, data):
+        for chunk_id, chunk in zip(chunk_ids, data):#使用zip函数将两个列表连接下
             chunk['chunk_id'] = chunk_id
 
 
@@ -136,7 +137,7 @@ class ImportMilvusNode(BaseNode):
         # 4. 创建集合
         self._create_chunks_collection(chunks_collection, milvus_client, dim)
 
-        # 5. 插入数据(静态字段都要提供)
+        # 5. 插入数据(静态字段都要提供)必须包含给出的五个静态字段 不过可以包含除了静态五个字段以外的字段
         _inserter = _MilvusInserter(milvus_client, chunks_collection)
 
         _inserter.insert_rows(validated_chunks)
@@ -147,10 +148,13 @@ class ImportMilvusNode(BaseNode):
     def _validate_state(self, state: ImportGraphState) -> Tuple[List[Dict[str, Any]], int]:
 
         self.log_step("validate", "参数校验")
+        # 1.校验chunks
         chunks = state.get("chunks")
+        #2.校验
         if not chunks or not isinstance(chunks, list):
             raise StateFieldError("待入库的 chunks 为空或类型无效", self.name)
 
+#3.校验chunk对象
         validated_chunks = []
         for i, chunk in enumerate(chunks):
             # 类型不对 → 抛异常（和上游 embedding 节点保持一致）
@@ -162,14 +166,14 @@ class ImportMilvusNode(BaseNode):
             if chunk.get("dense_vector") and chunk.get("sparse_vector"):
                 validated_chunks.append(chunk)
             else:
-                self.logger.warning(f"chunks[{i}] 缺少混合向量，已跳过")
+                self.logger.warning(f"chunks[{i}] 缺少混合向量，已跳过")#好处是循环遍历的时候 某一个chunks丢掉了某些向量 不会影响之前的 没有缺失的chunks  万一要是raise那么后面的即使是没错的 你都不会再管他了
 
         if not validated_chunks:
             raise ValidationError("所有 chunk 均无有效向量，无法入库", self.name)
 
         dim = len(validated_chunks[0]["dense_vector"])
         self.logger.info(f"有效 chunks：{len(validated_chunks)}，向量维度：{dim}")
-        return validated_chunks, dim
+        return validated_chunks, dim  #在构建稠密字段的约束的时候 我们需要一个dim
 
     def _create_chunks_collection(self, chunks_collection: str, milvus_client: MilvusClient, dim: int):
 
@@ -193,7 +197,7 @@ def _cli_main() -> None:
     setup_logging()
 
     temp_dir = Path(
-        r"D:\develop\develop\workspace\pycharm\BJ251208\shopkeeper_brain\knowledge\processor\import_processor\temp_dir"
+        r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
         )
     input_path = temp_dir / "chunks_vector_bak.json"
     output_path = temp_dir / "chunks_vector_ids.json"
