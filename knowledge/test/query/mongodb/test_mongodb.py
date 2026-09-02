@@ -2,6 +2,7 @@ from pymongo import MongoClient
 
 # 连接 MongoDB
 client = MongoClient("mongodb://admin:123456@MINIO_HOST:27017")
+print(client)
 # # 选择数据库（不存在则自动创建）
 db = client["mydb"]
 # # 选择集合（不存在则自动创建）
@@ -12,15 +13,15 @@ print("连接成功！")
 
 
 
-# 插入单条
+# #插入单条
 # result = collection.insert_one({
 #     "name": "张三",
 #     "age": 20,
 #     "major": "计算机科学"
 # })
-# # print(type(result))
+# print(type(result))
 # print(f"插入成功，ID: {result.inserted_id}")
-#
+
 # # 插入多条
 # results = collection.insert_many([
 #     {"name": "李四", "age": 22, "major": "软件工程"},

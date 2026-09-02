@@ -3,13 +3,13 @@ from pydantic import BaseModel, Field, ValidationError
 
 # 定义数据模型
 class Student(BaseModel):
-    name: str = Field(..., description="姓名")  # 必填
+    name: str = Field(..., description="姓名")  # 必填   三个点的意思是必须要穿传 不可以漏传
     age: int = Field(..., description="年龄")  # 必填
     score: float = Field(default=0.0, description="成绩")  # 选填，默认0.0
 
 
 # 1. 正常创建
-s1 = Student(name="张三", age=18, score=95.5)
+s1 = Student(name="张三", age=18, score=95.5)#s1是Student类的类型
 
 # # 2. 转成字典
 # print(type(s1.model_dump()))

@@ -19,11 +19,11 @@ logger = logging.getLogger(__name__)
 
 
 class UpLoadService:
-
+#获取目录 拼接
     def get_base_dir(self) -> str:
         # %Y%m%d:年月日
         # %Y:四位 %y:两位
-        return os.path.join(get_local_base_dir(), datetime.now().strftime("%Y%m%d"))
+        return os.path.join(get_local_base_dir(), datetime.now().strftime("%Y%m%d"))#strftime日期时间对象转换为字符串
 
     """
     处理文件上传相关的逻辑
@@ -46,7 +46,7 @@ class UpLoadService:
 
         # 2. 定义运行graph流程的状态
         graph_state = {
-            "task_id": task_id,
+            "task_id": task_id,#用来追踪任务的状态
             "import_file_path": import_file_path,
             "file_dir": file_dir
         }
@@ -71,7 +71,7 @@ class UpLoadService:
         """
         处理文件上传
 
-        1. 将上传的文件存储到本地临时目录(主要为了做中转)
+        1. 将上传的文件存储到本地临时目录(主要为了做中转) 不可以直接在file里面得到file_path
         2. 将上传的文件存储到远程minio(主要持久化)
         3. 将file_dir / import_file_path /task_id 返回
         Args:
@@ -87,11 +87,11 @@ class UpLoadService:
         add_running_task(task_id, "upload_file")
         start_time = time.time()
 
-        # 2. 生成日期目录并且将日期目录和临时目录拼接到一起
+        # 2. 生成日期目录并且将日期目录和临时目录拼接到一起(想要在temp_data这个目录下面 将数据存放在日期指定的文件夹里面)
         base_file_dir = self.get_base_dir()
 
         # 3. 构建文档完整归属目录
-        file_dir = os.path.join(base_file_dir, task_id)
+        file_dir = os.path.join(base_file_dir, task_id)#到时候的文件目录的形式为：20260407/1001（task_id）
 
         # 4. 保存文件到临时目录
         import_file_path = self.save_upload_file_to_local(file, file_dir)
@@ -115,16 +115,16 @@ class UpLoadService:
         Returns:
 
         """
-        # 1. 创建文件的归属目录
+        # 1. 创建文件的归属目录       **递归创建多级目录**，父目录不存在也会一并创建。 - `exist_ok=True`：如果目录已经存在，**不抛异常，什么都不做**；只有目录不存在时才创建。
         os.makedirs(file_dir, exist_ok=True)
 
         # 2. 构建导入文件的路径
         import_file_path = os.path.join(file_dir, file.filename)
 
         # 3. 写入
-        try:
+        try:#对文件的操作很容易失败 所以try-catch
             with  open(import_file_path, "wb") as f:
-                # shutil.copyfileobj() 不同的操作系统以及不同python版本都可以分批次的写入（windows版本以及3.7以上的sdk版本:1m）
+                # shutil.copyfileobj() 不同的操作系统以及不同python版本都可以分批次的写入（windows版本以及3.7以上的sdk版本:1m）避免一次性写入太多
                 shutil.copyfileobj(file.file, f)
         except IOError as e:
             logger.info(f"{file.filename}写入临时目录失败 原因:{str(e)}")
@@ -149,7 +149,7 @@ class UpLoadService:
             minio_client = StorageClients.get_minio_client()
         except ConnectionError as e:
             logger.error(f"MinIO客户端获取失败 原因:{str(e)}")
-            return
+            return    #并非原文件没有存入到raise里面就不可以跑了 所以没有必要raise
 
         # 2. 获取minio相关信息
         bucket_name = os.getenv('MINIO_BUCKET_NAME')

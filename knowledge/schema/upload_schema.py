@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 class UploadResponse(BaseModel):
     """文件上传响应 —— POST /upload 返回"""
     message: str = Field(..., description="响应消息")
-    task_id: str = Field(..., description="任务ID")
+    task_id: str = Field(..., description="任务ID")#每次上传在我们的后台就生成一次task_id 只要上传一次pdf或者md就相当于有了一次任务
 
 
 class TaskStatusResponse(BaseModel):

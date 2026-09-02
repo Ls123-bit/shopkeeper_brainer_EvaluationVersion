@@ -79,7 +79,7 @@ class BaseNode(ABC):  #在python里面 ABC就是一个抽象基类
 
             # 2. 执行节点
             if task_id:
-                add_running_task(task_id, self.name)
+                add_running_task(task_id, self.name)#每个结点的name属性的值 每个结点的name属性的值都是这个节点重写name之后给得的值 和main_graph中的实例的映射表字典中的key的名字不一样
             start_time = time.time()
             result = self.process(state)
             end_time = time.time()

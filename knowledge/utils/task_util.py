@@ -6,19 +6,19 @@ from collections import defaultdict
 任务id: 主要追踪上传文件（任务）的状态流程的
 上传一个文件就属于一个任务（唯一的任务id）---未来如果想知道上传的这个文件处理到哪里了就需要用任务id来查询
 """
-# 只要访问不存在的 key，自动帮你初始化为 []
-_tasks_running_list: Dict[str, List[str]] = defaultdict(list)
-_tasks_done_list: Dict[str, List[str]] = defaultdict(list)
-_tasks_duration: Dict[str, Dict[str, float]] = defaultdict(dict)
+# 只要访问不存在的 key，自动帮你初始化为 []      下面的三种状态 针对的是某一个任务的某一个节点是正在处理中 完成 还是失败了
+_tasks_running_list: Dict[str, List[str]] = defaultdict(list)#正在运行的任务 如果第一次访问字典并且这个key不存在 会自动的默认出一个初始化value出来 value的类型是指定的列表的类型
+_tasks_done_list: Dict[str, List[str]] = defaultdict(list)#存放已经运行完的节点
+_tasks_duration: Dict[str, Dict[str, float]] = defaultdict(dict)#任务处理完之后 整体的处理耗时是多长时间
 
 # 只要访问不存在的 key，自动帮你初始化为 {} 查询时候用
 # key：任务id    内部字典的key:任务对应的某一个节点（答案生成节点）--->节点对应的结果
 # {"task1":{"answer":"节点的结果"}}
 _tasks_result: Dict[str, Dict[str, str]] = defaultdict(dict)
 
-_tasks_status: Dict[str, str] = {}
+_tasks_status: Dict[str, str] = {}#这个任务有哪些状态
 
-TASK_STATUS_PROCESSING = "processing"  # 任务处理中
+TASK_STATUS_PROCESSING = "processing"  # 任务处理中  这个人物的几个节点还没有跑完
 TASK_STATUS_COMPLETED = "completed"  # 任务完成
 TASK_STATUS_FAILED = "failed"  # 任务失败
 
@@ -42,17 +42,17 @@ _NODE_NAME_TO_CN: Dict[str, str] = {
     "hyde_vector_search_node": "切片搜索(假设性文档)"
 }
 
-
+#根据节点的英文名字拿到对应的中文
 def _to_cn(node_name: str) -> str:
     # 1. 从节点映射字典中获取中文名，若未配置则直接返回原英文名
     return _NODE_NAME_TO_CN.get(node_name, node_name)
 
 
 def add_running_task(task_id: str, node_name: str) -> None:
-    # 1. 获取当前任务的运行节点列表（利用 defaultdict 自动初始化特性）
+    # 1. 获取当前任务的运行节点列表（利用 defaultdict 自动初始化特性） 得到running列表是空的
     running = _tasks_running_list[task_id]
 
-    # 2. 将当前节点加入运行列表（并做去重判断，防止重复添加）
+    # 2. 将当前节点加入运行列表（并做去重判断，防止重复添加） 如果节点不是在运行中 将这个节点加进去
     if node_name not in running:
         running.append(node_name)
 
@@ -119,13 +119,13 @@ def get_node_durations(task_id: str) -> Dict[str, float]:
     """获取所有节点的耗时"""
     return dict(_tasks_duration.get(task_id, {}))
 
-def get_task_info(task_id: str) -> Dict[str, any]:
+def get_task_info(task_id: str) -> Dict[str, any]:   #给import_router的task_id去调用 方法：get_task_status_endpoint
     """
     获取任务的全局信息（状态 + 运行中节点 + 已完成节点）
     :param task_id: 任务ID
     :return: 包含 status、running_list、done_list 的字典
     """
-    return {
+    return {#四个查询函数的返回结果组成装成一个python字典
         "status": get_task_status(task_id),
         "running_list": get_running_task_list(task_id),
         "done_list": get_done_task_list(task_id),
