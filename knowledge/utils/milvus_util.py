@@ -129,7 +129,7 @@ def execute_hybrid_search_query(milvus_client: MilvusClient,
     except Exception as e:
         raise RuntimeError(f"执行Milvus混合搜索失败 (collection={collection_name}): {e}") from e
 
-
+#item_name代表的milvus向量数据库里面的商品名字段 {item_names}是商品名的占位字符
 def _item_names_filter(item_names: List[str]) -> Tuple[str, Dict[str, Any]]:
     expr = "item_name in {item_names}"
     expr_params = {"item_names": item_names}
