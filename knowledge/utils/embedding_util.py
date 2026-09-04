@@ -1,7 +1,7 @@
 from typing import  List
 from pymilvus.model.hybrid import BGEM3EmbeddingFunction
 
-
+#只要未来想用bge-m3或者混合方法 就可以直接调用了
 def generate_bge_m3_hybrid_vectors(model: BGEM3EmbeddingFunction, embedding_documents: List[str]):
     """
     为文本生成混合向量嵌入（稠密 + 稀疏）
@@ -15,9 +15,9 @@ def generate_bge_m3_hybrid_vectors(model: BGEM3EmbeddingFunction, embedding_docu
         RuntimeError: 嵌入生成失败
     """
     # 1. 参数校验
-    if not embedding_documents:
+    if not embedding_documents: #看要嵌入的文档有没有传过来
         raise ValueError("embedding_documents 不能为空")
-
+#遍历传过来的嵌入的文档 看看是否有值 看看每个文档是不是字符串类型 两个条件必须都要满足
     if not all(isinstance(doc, str) and doc.strip() for doc in embedding_documents):
         raise ValueError("embedding_documents 中存在无效元素（空字符串或非字符串类型）")
 
@@ -48,6 +48,6 @@ def generate_bge_m3_hybrid_vectors(model: BGEM3EmbeddingFunction, embedding_docu
 
     # 6. 返回
     return {
-        "dense": [den.tolist() for den in embedding_result["dense"]],
-        "sparse": processed_sparse
+        "dense": [den.tolist() for den in embedding_result["dense"]],#列表里面放的是浮点数
+        "sparse": processed_sparse#列表里面放的是字典
     }

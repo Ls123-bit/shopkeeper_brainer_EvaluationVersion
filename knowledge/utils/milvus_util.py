@@ -38,7 +38,7 @@ def create_hybrid_search_requests(dense_vector,
     :raises ValueError: 向量参数无效
     :raises RuntimeError: 创建请求失败
     """
-    if dense_vector is None or sparse_vector is None:
+    if dense_vector is None or sparse_vector is None:#检验 稠密向量场和稀疏向量场的向量是不是都存在
         raise ValueError("dense_vector 和 sparse_vector 不能为 None")
 
     try:
@@ -53,7 +53,7 @@ def create_hybrid_search_requests(dense_vector,
             data=[dense_vector],
             anns_field="dense_vector",
             param=dense_params,
-            expr=expr,  # 过滤的条件(表达式写法)
+            expr=expr,  # 过滤的条件(表达式写法)  https://www.doubao.com/thread/x1hV9SE6UDj4rR148
             expr_params=expr_params,
             limit=limit
         )
@@ -79,7 +79,7 @@ def create_hybrid_search_requests(dense_vector,
 def execute_hybrid_search_query(milvus_client: MilvusClient,
                                 collection_name,
                                 search_requests,
-                                ranker_weights=(0.5, 0.5),
+                                ranker_weights=(0.5, 0.5),#对应的稠密向量场还是稀疏向量场 完全取决于 你的 searchrequest里面的构建的顺序
                                 norm_score=True,
                                 limit=5,
                                 output_fields=None,

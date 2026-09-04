@@ -13,19 +13,21 @@ class QueryGraphState(TypedDict):
     Attributes:
     各个属性的结构
     """
-    session_id: str # 会话ID
+    session_id: str # 会话ID  会话id和任务id都是在与前端对接的时候用到   会话id是在纯历史会话的时候用到的
     task_id:str # 任务ID
-    message_id: str # 消息ID
+
+    message_id: str # 消息ID  也和历史对话有关
+
     original_query: str # 原始查询
-    embedding_chunks: list # 已向量化的切片
-    hyde_embedding_chunks: list # 已向量化的假设性问题切片
+    embedding_chunks: list # 已向量化的切片   普通检索的时候用得到
+    hyde_embedding_chunks: list # 已向量化的假设性问题切片  hyde召回的时候用到
     rrf_chunks: list # rrf排序后的切片
     web_search_docs: list # 搜索结果
     reranked_docs: list  # 排序后的文档
     prompt: str  #提示词
     answer: str #答案
-    item_names: List[str] # 商品名称
-    rewritten_query: str  #重写答案
+    item_names: List[str] # 商品名称  导入时提取商品名 查询时 确认商品名
+    rewritten_query: str  #重写答案   调用LLM 因为用户的原始查询往往口语化、带噪音，直接拿去做向量检索效果不好。LLM 改写的核心目的是**提升下游检索的召回质量**。
     history: list   # 历史对话
     is_stream: bool # 是否流式输出
 

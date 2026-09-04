@@ -8,7 +8,7 @@ from pymilvus.model.hybrid import BGEM3EmbeddingFunction
 import time
 
 # ─────────────────────────────────────────────────────────
-# 1. 演示数据集
+# 1. 演示数据集   导入创建数据
 # ─────────────────────────────────────────────────────────
 
 DEMO_DOCUMENTS = [
@@ -23,7 +23,7 @@ COLLECTION_NAME = "demo_tech_articles"
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 创建 Collection
+# 2. 创建 Collection     集合的三要素：集合名 schema约束（约等于列） 索引
 # ─────────────────────────────────────────────────────────
 
 
@@ -105,7 +105,7 @@ def dense_search(client, query_dense, limit=3):
     return dense_result[0]
 
 
-def sparse_search(client, query_sparse, limit=3):
+def sparse_search(client, query_sparse, limit=3):#limit 对于稀疏向量来说 可能会匹配不全三个
     """稀疏向量检索：关键词精确匹配"""
     sparse_result = client.search(
         collection_name=COLLECTION_NAME, data=[query_sparse],
@@ -114,7 +114,7 @@ def sparse_search(client, query_sparse, limit=3):
         output_fields=["title", "category"]
     )
     print(f"稀疏向量检索的结果:{sparse_result}")
-    return sparse_result[0]
+    return sparse_result[0]#返回列表的第一个元素
 
 
 def hybrid_search(client, query_dense, query_sparse, limit=3):
@@ -164,14 +164,14 @@ def main():
     query_sparse = dict(zip(csr.indices[csr.indptr[0]:csr.indptr[1]].tolist(),
                             csr.data[csr.indptr[0]:csr.indptr[1]].tolist()))
 
-    # 执行检索
-    # print("\n【稠密向量检索】")
-    # for hit in dense_search(client, query_dense):
-    #     print(f"  {hit['entity']['title']} ---> {hit['distance']:.4f}")
+    #执行检索
+    print("\n【稠密向量检索】")
+    for hit in dense_search(client, query_dense):
+        print(f"  {hit['entity']['title']} ---> {hit['distance']:.4f}")
 
-    # print("\n【稀疏向量检索】")
-    # for hit in sparse_search(client, query_sparse):
-    #     print(f"  {hit['entity']['title']} - {hit['distance']:.4f}")
+    print("\n【稀疏向量检索】")
+    for hit in sparse_search(client, query_sparse):
+        print(f"  {hit['entity']['title']} - {hit['distance']:.4f}")
 
     print("\n【混合向量检索】")
     for hit in hybrid_search(client, query_dense, query_sparse):

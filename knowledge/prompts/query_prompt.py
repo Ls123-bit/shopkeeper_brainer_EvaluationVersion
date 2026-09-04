@@ -17,12 +17,13 @@ ITEM_NAME_USER_EXTRACT_TEMPLATE = """
 3. 如果无法确定商品名称，item_names 返回空列表。
 4. 请重新改写用户的问题（rewritten_query），使其成为包含商品名称的独立完整问题。
 
-请直接返回JSON格式结果，格式如下：
+请直接返回JSON格式结果，格式如下：   
 {{
     "item_names": ["商品A", "商品B"],
     "rewritten_query": "关于商品A和商品B，..."
 }}"""
 
+#用format的时候 会将{}作为一个转义符 所以做两套 为了是输出一个正常的json格式
 
 # ITEM_NAME_USER_EXTRACT_TEMPLATE = """
 # ## 核心任务

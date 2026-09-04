@@ -40,12 +40,12 @@ def create_query_graph() -> CompiledStateGraph:
 
     Returns:
         编译后的 StateGraph 实例。
-
+主要是七个节点 mutil_search join end不用特殊的写哈
     流程结构::
 
-        item_name_confirm
+        item_name_confirm（在用户的问题里面提取出商品名（LLM来做，state字段answer设置为true————对应有答案） 以及改写用户的原始问题）
               │
-              ├── (有答案) ──────────────────────────> answer_output
+              ├── (有答案) ──────────────────────────> answer_output（没有找到 回答给用户答案为：没有找到商品的名字）
               │                                            │
               └── (无答案)                                  │
                    │                                       │
