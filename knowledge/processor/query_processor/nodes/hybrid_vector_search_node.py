@@ -55,7 +55,7 @@ class HybridVectorSearch(BaseNode):
                                                             ranker_weights=(0.5, 0.5),#权重是稠密向量还是稀疏向量的 看的是milvus.py里面的create_hybrid_search_requests里面的返回值的顺序
                                                             norm_score=True,
                                                             limit=5,
-                                                            output_fields=["chunk_id", "content", "item_name", 'title']
+                                                            output_fields=["chunk_id", "content", "item_name", 'title']#在reranker_node里面获取 title = chunk.get('title', '')
                                                             )
 
             if not hybrid_search_res or not hybrid_search_res[0]:#双层列表 列表里面套列表 如果没有 或者有但是内层的第一个列表没有  直接返回 否则更新state

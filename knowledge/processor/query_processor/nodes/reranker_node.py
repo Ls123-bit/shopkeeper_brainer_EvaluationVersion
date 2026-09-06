@@ -34,13 +34,13 @@ class RerankerNode(BaseNode):
         refine_docs: List[Dict[str, Any]] = self._refine_rank(user_query, rerank_outputs)
 
         # 4.top_k: 静态top_k 设置过大或者过小都有问题。能否使用动态top_k
-        # 动态top_k:不是初始的时候不给top_k,初始的时候该给还是给
+        # 动态top_k:不是初始的时候不给top_k,初始的时候该给还是给   （可能给了5个 实际返回6个）   这里给两个 top_k
         # min_top_k(3):不管如何裁减，至上都要留下三个
         # max_top_k(10):最多留下10个
-        # 不过这并不是最终的（可能会调整）【尽量减少幻觉，完全解决幻觉】
+        # 不过这并不是最终的（可能会调整）【尽量减少幻觉，做不到完全解决幻觉】
         #  top_k:如果设置大了 1.LLM上下文过长    2. 可能截取无关上下文(不该检索的确检索到了)--->LLM---> (幻觉)
         #  top_k:如果设置小了 1.LLM上下不会过程  2. 检索到上下文信息不全面(该检索的没有检索到)--->LLM--->(幻觉)
-
+#精排好的文档
         reranked_docs = self._cliff_cutoff(refine_docs, self.config.rerank_min_top_k, self.config.rerank_max_top_k)
 
         state['reranked_docs'] = reranked_docs
@@ -56,7 +56,7 @@ class RerankerNode(BaseNode):
         Returns:
 
         """
-        final_docs = []
+        final_docs = []  #既装本地的 又装远程的 格式化文档那一步
         # 1. 获取本地检索结果
         rrf_chunks = state.get('rrf_chunks') or []
         for chunk in rrf_chunks:
@@ -65,7 +65,7 @@ class RerankerNode(BaseNode):
                 continue
 
             # 2. 获取chunk的信息
-            # 2.1 获取chunk中content
+            # 2.1 获取chunk中content 没有内容就跳过
             content = chunk.get('content', '')
             if not content:
                 continue
@@ -75,7 +75,7 @@ class RerankerNode(BaseNode):
             # 2.3 获取chunk中的chunk_id(一定有)
             chunk_id = chunk.get('chunk_id')
 
-            # 3. 格式化文档(格式化本地)
+            # 3. 格式化文档(格式化本地)source是标识来源
             formated_local_doc = self._format_doc(content=content, chunk_id=chunk_id, title=title, source="local")
 
             final_docs.append(formated_local_doc)
@@ -167,10 +167,14 @@ class RerankerNode(BaseNode):
         """
           动态top_k: 归一化后只需一个断崖阈值(rerank_gap_threshold)
           从头开始寻找最大断崖点，再用 min_top_k 兜底
+
+
+          还是起初从第三个开始比 注意引入阈值两套 解决第一个或者第二个以后相差很大 剩下的相差很小的问题
         """
 
         upper_bound = min(rerank_max_top_k, len(refine_docs))
         lower_bound = min(rerank_min_top_k, upper_bound)
+
         cut_off = upper_bound
         max_gap = 0
 

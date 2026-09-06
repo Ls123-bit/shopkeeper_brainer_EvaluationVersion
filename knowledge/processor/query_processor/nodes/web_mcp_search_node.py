@@ -128,7 +128,7 @@ class WebMcpSearchNode(BaseNode):
                 web_search_results = []
                 for page in pages:#得到字典对象
                     web_search_results.append({
-                        "snippet": page.get('snippet', '').strip(),#有给 无空
+                        "snippet": page.get('snippet', '').strip(),#有给 无空``
                         "title": page.get('title', '').strip(),
                         "url": page.get('url', '').strip(),
                     })

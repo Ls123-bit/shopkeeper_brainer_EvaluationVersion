@@ -25,7 +25,7 @@ class RrfMergeNode(BaseNode):
                                                   self.config.rrf_k,
                                                   self.config.rrf_max_results)
 
-        # 4. 1 获取对象
+        # 4. 1 获取对象  迭代得到元组 只取元组的第一个元素（字典）第二个元素不要
         merged_rrf = [rrf_res for rrf_res, _ in merged_rrf_results]
 
         # 5. 更新state
@@ -53,30 +53,30 @@ class RrfMergeNode(BaseNode):
         chunk_score = {}
         chunk_data = {}  # chunk_id 和chunk对象
 
-        # 1. 遍历所有路的检索结果
+        # 1. 遍历所有路的检索结果  和对应的权重
         for search_result, weight in rrf_inputs:
 
-            # 2. 遍历某一路的检索结果
+            # 2. 遍历某一路的检索结果   （遍历每一路结果里面的每一个文档  算得分 还要其排名  索引从一开始（排名））
             for rank, entity in enumerate(search_result, 1):
 
                 # 2.1 获取chunk_id
                 chunk_id = entity.get('chunk_id')
 
-                # 2.2 判断chunk_id
+                # 2.2 判断chunk_id   如果不含有chunk_id就不要这个chunk了
                 if not chunk_id:
                     continue
 
-                # 2.3 存储chunk_id的分数
+                # 2.3 存储chunk_id的分数        根据chunk_id这个k去找分数 如果没有这个k 默认为 0
                 chunk_score[chunk_id] = chunk_score.get(chunk_id, float(0)) + weight / (rrf_k + rank)
 
                 # 2.4 存储chunk_id 和chunk对象
-                chunk_data.setdefault(chunk_id, entity)  # （默认根据key）去重
-
-        # 3. 排序以及构建chunk对象和得分的结果
+                chunk_data.setdefault(chunk_id, entity)  # （默认根据key）去重   setdefault是去重的api  如果有这个k什么都不干 如果没有 将kv丢进去
+#上面得到了rrf的中间输出 还要做排序
+        # 3. 排序以及构建chunk对象和得分的结果   （排序第一个参数要用一个可迭代对象） 元组里面是文档片段内容 ？和匹配分数
         final_rrf_result = sorted([(chunk_data.get(chunk_id), score) for chunk_id, score in chunk_score.items()],
-                                  key=lambda x: x[1], reverse=True)
+                                  key=lambda x: x[1], reverse=True)#x[1]根据前面元组的 score进行排序 并且降序排序
 
-        # 4. 返回(简单使用rrf_max_results判断 返回)
+        # 4. 返回(简单使用rrf_max_results判断 返回)   如果有rrf_max_results返回final_rrf_result[:rrf_max_results] 否则全返回final_rrf_result
         return final_rrf_result[:rrf_max_results] if rrf_max_results else final_rrf_result
 
     def _validate_search_result(self, search_result: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
