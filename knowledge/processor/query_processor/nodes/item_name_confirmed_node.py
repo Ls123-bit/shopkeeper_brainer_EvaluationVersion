@@ -34,7 +34,7 @@ class _ItemNameExtractor:
 
         # 2. 获取LLM客户端
         try:
-            llm_client = AIClients.get_llm_client(response_format=True)
+            llm_client = AIClients.get_llm_client(response_format=True)#代表返回的是一个json格式的字符串
         except ConnectionError as e:
             logger.error(f"LLM客户端获取失败 原因:{str(e)}")
             return llm_result

@@ -26,7 +26,7 @@ class WebMcpSearchNode(BaseNode):
         if not web_search_results:
             return state
 
-        # 4. 返回
+        # 4. 返回   在网络上直接拿到结果 不用再更新了 直接返回结果
         return {"web_search_docs": web_search_results}
 
     def _validate_state(self, state: QueryGraphState) -> Tuple[str, List[str]]:

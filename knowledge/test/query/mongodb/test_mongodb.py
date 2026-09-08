@@ -3,7 +3,7 @@ from pymongo import MongoClient
 # 连接 MongoDB
 client = MongoClient("mongodb://admin:123456@MINIO_HOST:27017")
 print(client)
-# # 选择数据库（不存在则自动创建）
+# # 选择数据库（不存在则自动创建）   类似于字典的写法 使用mondodb的三个对象
 db = client["mydb"]
 # # 选择集合（不存在则自动创建）
 collection = db["students"]

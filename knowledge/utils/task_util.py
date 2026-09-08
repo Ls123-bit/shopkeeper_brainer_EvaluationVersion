@@ -14,7 +14,7 @@ _tasks_duration: Dict[str, Dict[str, float]] = defaultdict(dict)#任务处理完
 # 只要访问不存在的 key，自动帮你初始化为 {} 查询时候用
 # key：任务id    内部字典的key:任务对应的某一个节点（答案生成节点）--->节点对应的结果
 # {"task1":{"answer":"节点的结果"}}
-_tasks_result: Dict[str, Dict[str, str]] = defaultdict(dict)
+_tasks_result: Dict[str, Dict[str, str]] = defaultdict(dict)#专门用于服务查询  answer  任务结果队列
 
 _tasks_status: Dict[str, str] = {}#这个任务有哪些状态
 

@@ -8,7 +8,7 @@ from knowledge.utils.client.ai_clients import AIClients
 
 class RerankerNode(BaseNode):
     name = "reranker_node"
-
+#归一化函数
     @staticmethod
     def _sigmoid(score: float) -> float:
         """sigmoid归一化，将 (-∞, +∞) 映射到 (0, 1)"""
@@ -178,7 +178,7 @@ class RerankerNode(BaseNode):
         cut_off = upper_bound
         max_gap = 0
 
-        # 从第0个间隔开始遍历，找全局最大断崖
+        # 从第0个间隔开始遍历，找全局最大断崖     从第一个开始遍历
         for i in range(0, upper_bound - 1):
             current_score = refine_docs[i].get('score')
             next_score = refine_docs[i + 1].get('score')
@@ -187,10 +187,10 @@ class RerankerNode(BaseNode):
                 continue
 
             gap = current_score - next_score
-
+#0.15这个阈值是需要自己去压测的      并且找的是最大的那一处断崖
             if gap >= 0.15 and gap > max_gap:
                 max_gap = gap
-                cut_off = i + 1
+                cut_off = i + 1#切的断崖点往下更新一步数
                 self.logger.info(f"位置{i + 1}发生断崖")
 
         # 兜底：不管断崖在哪，至少保留 lower_bound 个

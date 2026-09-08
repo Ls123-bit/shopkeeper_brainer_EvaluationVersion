@@ -45,7 +45,7 @@ def create_query_graph() -> CompiledStateGraph:
 
         item_name_confirm（在用户的问题里面提取出商品名（LLM来做，state字段answer设置为true————对应有答案） 以及改写用户的原始问题）
               │
-              ├── (有答案) ──────────────────────────> answer_output（没有找到 回答给用户答案为：没有找到商品的名字）
+              ├── (有答案) ──────────────────────────> answer_output（没有找到 回答给用户答案为：没有找到商品的名字）  构建答案并推送给前端 两种推送方式：
               │                                            │
               └── (无答案)                                  │
                    │                                       │
@@ -81,11 +81,11 @@ def create_query_graph() -> CompiledStateGraph:
     # 2. 实例化节点
     nodes = {
         "item_name_confirmed_node": ItemNameConfirmedNode(),
-        "multi_search": lambda x: x,  # 虚拟节点
+        "multi_search": lambda x: x,  # 虚拟节点  进入到三路检索 先进这个节点 x代表上面的节点返回的内容state  虚节点自己不用 传到下游的三路检索来使用（都可以在state里面去拿东西）
         "hybrid_vector_search_node": HybridVectorSearch(),
         "hyde_vector_search_node": HyDeVectorSearchNode(),
         "web_mcp_search_node": WebMcpSearchNode(),
-        "join": lambda x: {},  # 多路搜索汇合（虚节点）
+        "join": lambda x: {},  # 多路搜索汇合（虚节点） 三路检索走完 将结果拿出来给RRF和rerank去使用 本质上什么都不写 两个节点直接在上面的三路检索里面去取结果
         "rrf_merge_node": RrfMergeNode(),
         "reranker_node": RerankerNode(),
         "answer_output_node": AnswerOutPutNode(),

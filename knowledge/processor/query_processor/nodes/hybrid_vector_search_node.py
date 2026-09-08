@@ -63,7 +63,7 @@ class HybridVectorSearch(BaseNode):
 
             # 4.4 更新state
 
-            # 4.5  更新自己修改的内容,返回自己修改的.
+            # 4.5  更新自己修改的内容,返回自己修改的.  为了防止三路检索返回的都是state 导致错误 返回类型有两种情况 union
             return {"embedding_chunks": hybrid_search_res[0]}#{"distance":,"entity":{"chunks_id":""}} {} {} {} {}
 
         except Exception as e:

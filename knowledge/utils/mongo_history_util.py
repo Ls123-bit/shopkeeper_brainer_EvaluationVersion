@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 def _get_collection() -> Collection:
     """获取 chat_message 集合"""
-    return StorageClients.get_mongo_db()["chat_message"]  # "chat_message"表名
+    return StorageClients.get_mongo_db()["chat_message"]  # "chat_message"表名  通过get_mongo_db 得到collection对象
 
 
 def save_chat_message(
@@ -46,10 +46,10 @@ def save_chat_message(
         "text": text,  # 内容
         "rewritten_query": rewritten_query,  # 重写后问题
         "item_names": item_names or [],  # 商品名列表
-        "ts": ts,  # 时间戳
+        "ts": ts,  # 时间戳  存储到mongodb里面的记录的时间戳是多少
     }
 
-    # 2. 获取集合[客户端 db collection]
+    # 2. 获取集合[客户端 db collection]三个对象
     collection = _get_collection()
     if message_id:
         collection.update_one(
@@ -67,7 +67,7 @@ def get_recent_messages(session_id: str, limit: int = 10) -> List[Dict[str, Any]
         cursor = (
             _get_collection()
             .find({"session_id": session_id})
-            .sort("ts", DESCENDING)
+            .sort("ts", DESCENDING)#将最新的拿出来  按照ts时间戳降序  把后面的最新的放在了前面
             .limit(limit)
         )
         return list(cursor)

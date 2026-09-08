@@ -109,7 +109,7 @@ class HyDeVectorSearchNode(BaseNode):
 
         # 1. 获取LLM客户端
         try:
-            llm_client = AIClients.get_llm_client(response_format=False)
+            llm_client = AIClients.get_llm_client(response_format=False) #在itemnameconfirmed 之后先走 第一次设为true 遇见这里的false出现了错误 这里想要的是返回普通字符串
         except ConnectionError as e:
             self.logger.error(f"获取LLM客户端失败 原因:{str(e)}")
             return None

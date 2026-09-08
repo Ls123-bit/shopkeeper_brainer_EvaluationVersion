@@ -79,7 +79,7 @@ class StorageClients(BaseClientManager):
             logger.error(f"Milvus 客户端创建失败: {e}")
             raise ConnectionError(f"Milvus 连接失败: {e}") from e
 
-    # ── MongoDB ──
+    # ── MongoDB 存储客户端──
 
     @classmethod
     def get_mongo_db(cls) -> Database:

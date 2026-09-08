@@ -31,7 +31,7 @@ class ItemNameRecognitionNode(BaseNode):
         # 1. 参数校验
         file_title, chunks, item_name_chunk_k = self._validate_state(state)
 
-        # 2. 构建上下文
+        # 2. 构建上下文  目的： 从原始问题和历史上下文里面提取商品名   条数是10 轮数是五
         item_name_context = self._prepare_llm_context(chunks, item_name_chunk_k)
 
         # 3. 调用LLM模型 提取商品名

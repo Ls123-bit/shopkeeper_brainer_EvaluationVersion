@@ -29,7 +29,7 @@ class QueryGraphState(TypedDict):
     item_names: List[str] # 商品名称  导入时提取商品名 查询时 确认商品名
     rewritten_query: str  #重写答案   调用LLM 因为用户的原始查询往往口语化、带噪音，直接拿去做向量检索效果不好。LLM 改写的核心目的是**提升下游检索的召回质量**。
     history: list   # 历史对话
-    is_stream: bool # 是否流式输出
+    is_stream: bool # 是否流式输出  控制流式还是非流式 不是流式直接推 如果是流式 通过sse去推
 
 
 # ==================== 默认状态 ====================

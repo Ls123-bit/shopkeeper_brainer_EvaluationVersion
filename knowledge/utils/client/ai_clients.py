@@ -55,9 +55,9 @@ class AIClients(BaseClientManager):
     # ── LLM ──
     @classmethod
     def get_llm_client(cls, response_format: bool = True) -> ChatOpenAI:
-        if response_format:#两处懒加载的应用：https://www.doubao.com/thread/xofPbZLhQKIZeL9hZ
+        if response_format:#两处懒加载的应用：https://www.doubao.com/thread/xofPbZLhQKIZeL9hZ   为了避免出现商品确认名缓存为json格式的 拿到后hyde——vector想要返回普通的字符串带来的问题
             return cls._get_or_create("_openai_llm_json_client", cls._openai_llm_response_json_lock,
-                                      lambda: cls._create_llm_client(response_format))
+                                      lambda: cls._create_llm_client(response_format)) #如果是true走这套缓存 否则走下面的缓存
         else:
             return cls._get_or_create("_openai_llm_text_client", cls._openai_llm_response_text_lock,
                                       lambda: cls._create_llm_client(response_format))

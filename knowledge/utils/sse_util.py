@@ -5,7 +5,7 @@ import queue
 from typing import Dict, Any, Optional, AsyncGenerator
 from fastapi import Request
 
-
+#SSE的方法好好看下 mongo_history的可以不看
 class SSEEvent:
     PROGRESS = "progress"  # 任务节点进度
     DELTA = "delta"  # LLM 流式输出增量
@@ -13,7 +13,7 @@ class SSEEvent:
 
 
 # 全局 SSE 任务队列存储
-# Key: task_id, Value: queue.Queue
+# Key: task_id, Value: queue.Queue存放这个任务的一个容器 一个队列     专门用于存放不同任务的不同队列的
 _task_stream: Dict[str, queue.Queue] = {}
 
 
@@ -24,7 +24,7 @@ def get_sse_queue(task_id: str) -> Optional[queue.Queue]:
 
 def create_sse_queue(task_id: str) -> queue.Queue:
     """创建并注册一个新的 SSE 队列"""
-    # 获取队列对象（队列 阻塞队列(非阻塞队列)）
+    # 获取队列对象（队列 阻塞队列(非阻塞队列)）    一个任务一个队列
 
     q = queue.Queue()
     _task_stream[task_id] = q
@@ -43,17 +43,17 @@ def _sse_pack(event: str, data: Dict[str, Any]) -> str:
     payload = json.dumps(data, ensure_ascii=False)
     return f"event: {event}\ndata: {payload}\n\n"
 
-
+#如果是sse队列：调用这个api  sse的数据格式必由两部分组成 第一部分是你的事件 第二就是具体的数据
 def push_sse_event(task_id: str, event: str, data: Dict[str, Any]):
     """
     通过 task_id 推送事件到 SSE 队列
     """
-    # 1. 获取 SSE 队列
+    # 1. 获取 SSE 队列  （根据任务id将你的sse队列拿出来）
     stream_queue = get_sse_queue(task_id)
 
     # 2. 队列存在
     if stream_queue:
-        # 3. 将事件推送到队列
+        # 3. 将事件推送到队列  调用方调用push_sse_event   将调用方传过来的事件和数据暂时存到一个队列里面去  队列里面放字典结构
         stream_queue.put({"event": event, "data": data})
 
 
