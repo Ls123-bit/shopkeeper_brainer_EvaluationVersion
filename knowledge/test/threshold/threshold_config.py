@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 class ThresholdConfig:
     """阈值测试配置"""
     # 文件路径
-    data_path: str = "threshold_test_data.json"
+    data_path: str = "threshold_test_data.json"  #存储的路径
     result_path: str = "threshold_search_result.json"
     collection_name: str = "kb_item_names_v1"
 

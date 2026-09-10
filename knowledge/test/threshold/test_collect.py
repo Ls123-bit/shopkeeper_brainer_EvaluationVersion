@@ -3,7 +3,7 @@
 对每个测试用例调用向量数据库获取真实分数并保存到文件。
 需要连接 Milvus + 嵌入模型。
 """
-
+#拿milvus 中的bgm 3客户端来遍历每一个用例
 import json
 from pathlib import Path
 from typing import Dict, Any, List
@@ -32,19 +32,19 @@ def collect(test_cases: List[Dict[str, Any]], config: ThresholdConfig = None) ->
         return
 
     collected_data = []
-
+#遍历用例
     for i, case in enumerate(test_cases, 1):
         logger.info(f"\n--- 用例 {i}/{len(test_cases)}: {case['description']} ---")
         logger.info(f"  问题: {case['query']}")
         logger.info(f"  LLM提取: {case['llm_extract']}")
 
-        item_names = case["llm_extract"]
+        item_names = case["llm_extract"]#如果llm_extract没有设定值的话就跳过去 先别管
         if not item_names:
             logger.info("  (无提取结果，跳过向量检索)")
             collected_data.append({**case, "search_results": []})
             continue
 
-        # 嵌入
+        # 嵌入   llm生成的商品的名字来一个嵌入
         embedding_result = generate_bge_m3_hybrid_vectors(embedding_model, item_names)
 
         search_results = []
@@ -65,7 +65,7 @@ def collect(test_cases: List[Dict[str, Any]], config: ThresholdConfig = None) ->
                 output_fields=["item_name"]
             )
 
-            matches = [
+            matches = [#从商品名里面去找 和这个商品名相似的几个文档出来 装到matches里面去
                 {"item_name": h["entity"]["item_name"], "score": round(h["distance"], 6)}
                 for h in (result[0] if result else [])
             ]
@@ -80,7 +80,7 @@ def collect(test_cases: List[Dict[str, Any]], config: ThresholdConfig = None) ->
             for m in matches[:5]:
                 logger.info(f"    {m['item_name']:30s}  score={m['score']:.4f}")
 
-        collected_data.append({**case, "search_results": search_results})
+        collected_data.append({**case, "search_results": search_results})#这一个商品名搜索到的结果以及这一个用例全部都封装到collect_data里面去了   将test_case里面的实例和结果存到这个字典里面
 
     # 保存到文件
     output_path = Path(config.data_path)
