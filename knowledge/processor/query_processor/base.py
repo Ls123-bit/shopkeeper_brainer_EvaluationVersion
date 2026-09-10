@@ -70,7 +70,7 @@ class BaseNode(ABC):
         try:
             self.logger.info(f"--- {self.name} 开始 ---")
 
-            if task_id:
+            if task_id:   #干之前看看任务id有没有 如果任务id有 看是否是流式
                 add_running_task(task_id, self.name)  # 当前正准备执行的节点加入
                 # 如果是流式
                 if is_stream:

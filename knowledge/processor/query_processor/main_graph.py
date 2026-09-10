@@ -147,7 +147,7 @@ if __name__ == "__main__":
         "is_stream": False,
     }
 
-    result_1 = query_app.invoke(mock_state_1)
+    result_1 = query_app.invoke(mock_state_1)#这是langgraph里面的调用结点的服务 并不是流式调用还是非流式调用LLM模型
 
 
     print(f"\n  【结果】:")

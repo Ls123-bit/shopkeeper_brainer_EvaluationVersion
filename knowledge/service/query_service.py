@@ -15,18 +15,18 @@ class QueryService:
     """
 
     """
-
+#定义为静态方法 不需要参数
     @staticmethod
     def generate_session_id() -> str:
         return str(uuid.uuid4())
-
+#生成任务id 要12位的任务id
     @staticmethod
     def generate_task_id():
         return str(uuid.uuid4().hex[:12])
 
     def run_query_graph(self, session_id: str, task_id: str, query: str, is_stream: bool):
         """
-        运行查询流程的pineline
+        运行查询流程的pineline （**把一串处理步骤按顺序串起来，数据依次流过每一步，一步输出作为下一步输入，封装成一个整体对象直接调用**。）
         Args:
             session_id:  会话id
             task_id:     任务id
@@ -47,9 +47,9 @@ class QueryService:
             "is_stream": is_stream
         }
 
-        # 3. 执行
+        # 3. 执行     #运行查询的pipeline必须把main_graph里面定义的全局实例query_app导入进来
         try:
-            # 3.1 执行查询流程的pineline(调用的是CompiledStateGraph的invoke())
+            # 3.1 执行查询流程的pineline(调用的是CompiledStateGraph的invoke())invoke完之后代表编排的节点全都跑完了
             query_app.invoke(query_init_state)
             # 3.2 更新整个任务状态为完成状态
             update_task_status(task_id=task_id, status_name=TASK_STATUS_COMPLETED)

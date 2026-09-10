@@ -17,7 +17,7 @@ class AIClients(BaseClientManager):
     _openai_client: Optional[OpenAI] = None
     _openai_lock = threading.Lock()
 
-    _openai_llm_response_text_client: Optional[ChatOpenAI] = None
+    _openai_llm_response_text_client: Optional[ChatOpenAI] = None  #本质上是想用的 想要在返回的时候 创建完了llm_client之后 把这个变量名换为_openai_client 但是没有换
     _openai_llm_response_text_lock = threading.Lock()
 
     _openai_llm_response_json_client: Optional[ChatOpenAI] = None

@@ -24,10 +24,11 @@ def get_sse_queue(task_id: str) -> Optional[queue.Queue]:
 
 def create_sse_queue(task_id: str) -> queue.Queue:
     """创建并注册一个新的 SSE 队列"""
-    # 获取队列对象（队列 阻塞队列(非阻塞队列)）    一个任务一个队列
+    # 获取队列对象（队列 阻塞队列(非阻塞队列asyncio.Quene()：想要往里放生产者必须在一个事件循环里面 想要从里面取 消费者也要在一个事件循环里面)）    一个任务一个队列
 
-    q = queue.Queue()
-    _task_stream[task_id] = q
+    q = queue.Queue()#模块.类名
+    _task_stream[task_id] = q  #_task_stream是一个全局字典容器 key为task_id     value是刚刚建好的队列对象q  任务编号`task_id`和队列实例`q`做绑定。以后代码任何地方，只要拿到 task_id，就可以：q = _task_stream[task_id]
+
     return q
 
 
@@ -88,7 +89,7 @@ async def sse_generator(task_id: str, request: Request) -> AsyncGenerator:
             if await request.is_disconnected():
                 return
             try:
-                # 3.2 从队列中获取(阻塞队列---)为了让事件循环不阻塞，
+                # 3.2 从队列中获取(阻塞队列---)为了让事件循环不阻塞（把在sse里面拿数据的时间交给一个线程来做loop里面创建的），  本意想让其进行io的时候别阻塞 但是现在还是会阻塞 方法的async相当于没加
                 msg = await loop.run_in_executor(None, sse_queue.get, True, 1)
                 # 3.3 获取事件类型
                 event_type = msg.get('event')
@@ -96,15 +97,15 @@ async def sse_generator(task_id: str, request: Request) -> AsyncGenerator:
                 event_data = msg.get('data')
                 # 3.5 打包返回
                 yield _sse_pack(event_type, event_data)  # 打包并且通过yield返回
-            except queue.Empty:
+            except queue.Empty:#为了捕获get这个api
                 logging.info(f"队列为空...请稍等")
                 continue
-    except  (ConnectionResetError, BrokenPipeError) as e:
+    except  (ConnectionResetError, BrokenPipeError) as e:#为了整块代码  连接重置错误 /数据写不进去了 管子爆表
         # 客户端中断 关闭了窗口或者浏览器
         return
 
     except asyncio.CancelledError:
-        # 服务端中断 协程被取消 重新抛出，让外层知道它被成功取消()
+        # 服务端中断 协程被取消 重新抛出，让外层知道它被成功取消()  服务端异常raise出去 因为上面还有人吊着他
         raise
     finally:
-        remove_sse_queue(task_id)
+        remove_sse_queue(task_id)#从容器里面把kv移除掉

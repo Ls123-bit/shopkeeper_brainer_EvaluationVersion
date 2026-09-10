@@ -10,5 +10,5 @@ def get_upload_file_service():
     return UpLoadService()
 
 @cache
-def get_query_service():
+def get_query_service():#实例化成员
     return QueryService()

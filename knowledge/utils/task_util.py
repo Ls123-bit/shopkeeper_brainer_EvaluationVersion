@@ -22,7 +22,7 @@ TASK_STATUS_PROCESSING = "processing"  # 任务处理中  这个人物的几个�
 TASK_STATUS_COMPLETED = "completed"  # 任务完成
 TASK_STATUS_FAILED = "failed"  # 任务失败
 
-_NODE_NAME_TO_CN: Dict[str, str] = {
+_NODE_NAME_TO_CN: Dict[str, str] = {   #中文映射表
     "upload_file": "上传文件",
     "entry_node": "检查文件",
     "pdf_to_md_node": "PDF转Markdown",
@@ -89,7 +89,7 @@ def get_task_status(task_id: str) -> str:
     # 1. 安全获取指定任务的总体运行状态，若不存在则返回空字符串
     return _tasks_status.get(task_id, "")
 
-
+#对任务状态做更新的方法
 def update_task_status(task_id: str, status_name: str) -> None:
     # 1. 更新指定任务的总体运行状态（如 processing 等）
     _tasks_status[task_id] = status_name

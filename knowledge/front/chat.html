@@ -314,7 +314,7 @@
     const btnClear = document.getElementById('btnClear');
     const streamToggle = document.getElementById('streamToggle');
 
-    // Session ID Logic
+    // Session ID Logic <!-- 前端自动生成session id 生成逻辑如下-->
     let sessionId = localStorage.getItem('kb_session_id');
     if (!sessionId) {
       sessionId = 'sess-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -686,7 +686,7 @@
       const res = await fetch(`${API_BASE}/query`, {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({
+        body: JSON.stringify({ <!-- 将请求体转换为字符串  服务端接受的是字符串 在反序列化 得到一个对象-->
           query: text,
           session_id: sessionId,
           is_stream: isStream
