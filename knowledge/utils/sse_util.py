@@ -108,4 +108,4 @@ async def sse_generator(task_id: str, request: Request) -> AsyncGenerator:
         # 服务端中断 协程被取消 重新抛出，让外层知道它被成功取消()  服务端异常raise出去 因为上面还有人吊着他
         raise
     finally:
-        remove_sse_queue(task_id)#从容器里面把kv移除掉
+        remove_sse_queue(task_id)#从容器里面exit把kv移除掉
