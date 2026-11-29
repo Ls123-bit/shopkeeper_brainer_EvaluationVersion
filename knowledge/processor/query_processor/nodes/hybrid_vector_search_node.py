@@ -21,14 +21,14 @@ class HybridVectorSearch(BaseNode):
             bge_m3_client = AIClients.get_bge_m3_client()
         except ConnectionError as e:
             self.logger.error(f"BGE-M3嵌入模型获取失败 原因:{str(e)}")
-            return state  #只代表这一轮检索失败了 不要中断
+            return {}  # langgraph 语义：本轮无更新（并行节点各自返回完整 state 会撞 key 抛 InvalidUpdateError）  #只代表这一轮检索失败了 不要中断
 
         # 3. 获取Milvus客户端  （在Milvus里面查 ）
         try:
             milvus_client = StorageClients.get_milvus_client()
         except ConnectionError as e:
             self.logger.error(f"Milvus客户端获取失败 原因:{str(e)}")
-            return state
+            return {}  # langgraph 语义：本轮无更新（并行节点各自返回完整 state 会撞 key 抛 InvalidUpdateError）
 
         # 4. 嵌入、检索
         try:
@@ -37,7 +37,7 @@ class HybridVectorSearch(BaseNode):
                                                                 embedding_documents=[rewritten_query])
         except Exception as e:
             self.logger.error(f"用户问题{rewritten_query}嵌入获取失败 原因:{str(e)}")
-            return state
+            return {}  # langgraph 语义：本轮无更新（并行节点各自返回完整 state 会撞 key 抛 InvalidUpdateError）
 
         try:
             # 4.2 创建混合检索请求(expr:对检索的返回做过滤的)    如果chunk里面的记录数非常多 加上过滤条件解决 检索的效率慢 精确度不准的问题  构建混合搜索请求的时候 想要过滤 传进来的key的名字叫做expr 不叫作filter
@@ -59,7 +59,7 @@ class HybridVectorSearch(BaseNode):
                                                             )
 
             if not hybrid_search_res or not hybrid_search_res[0]:#双层列表 列表里面套列表 如果没有 或者有但是内层的第一个列表没有  直接返回 否则更新state
-                return state
+                return {}  # langgraph 语义：本轮无更新（并行节点各自返回完整 state 会撞 key 抛 InvalidUpdateError）
 
             # 4.4 更新state
 
@@ -68,7 +68,7 @@ class HybridVectorSearch(BaseNode):
 
         except Exception as e:
             self.logger.error(f"用户问题{rewritten_query}执行混合搜索查询失败 原因:{str(e)}")
-            return state
+            return {}  # langgraph 语义：本轮无更新（并行节点各自返回完整 state 会撞 key 抛 InvalidUpdateError）
 
     def _validate_state(self, state: QueryGraphState) -> Tuple[str, List[str]]:
         # 1. 用户的问题（LLM重写后的）

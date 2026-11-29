@@ -24,7 +24,7 @@ class WebMcpSearchNode(BaseNode):
 
         # 3. 判断  如果空列表没元素  返回state
         if not web_search_results:
-            return state
+            return {}  # langgraph 语义：本轮无更新（避免与并行节点的精确更新撞 key）
 
         # 4. 返回   在网络上直接拿到结果 不用再更新了 直接返回结果
         return {"web_search_docs": web_search_results}

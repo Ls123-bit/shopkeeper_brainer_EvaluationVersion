@@ -6,7 +6,8 @@ import uuid
 from datetime import datetime
 from fastapi import UploadFile
 from knowledge.core.paths import get_local_base_dir
-from knowledge.processor.import_processor.exceptions import FileProcessingError
+from knowledge.processor.import_processor.exceptions import FileProcessingError, UnsupportedFormatError
+from knowledge.processor.import_processor.parsers.factory import get_parser_factory
 from knowledge.utils.client.storage_clients import StorageClients
 from knowledge.processor.import_processor.main_graph import import_app
 from knowledge.utils.task_util import update_task_status, add_running_task, add_done_task, add_node_duration, \
@@ -77,8 +78,18 @@ class UpLoadService:
             file:
 
         Returns:
-
         """
+
+        # 0. 后缀前置校验（不在解析器工厂注册表内的文件直接拒绝，不创建后台任务/任务记录）
+        filename = file.filename or ""
+        ext = os.path.splitext(filename)[1].lower()
+        parser_factory = get_parser_factory()
+        # pdf/md 不走 parsers/ 工厂：entry_node 对它们有专属路由（pdf_to_md_node / md_to_img_node），
+        # 门口只需放行。此前漏放 pdf/md 导致前端永远传不了 PDF（前端横幅却宣称支持）。
+        graph_native_exts = {".pdf", ".md"}
+        if not parser_factory.is_supported(ext) and ext not in graph_native_exts:
+            logger.warning(f"上传拒绝（不支持的格式）: {filename}")
+            raise UnsupportedFormatError(ext=ext, supported=parser_factory.supported_extensions())
 
         # 1. 生成任务id
 

@@ -231,6 +231,18 @@ class ItemNameRecognitionNode(BaseNode):
             if not milvus_client.has_collection(item_name_collection_name):
                 self._create_item_name_collection(item_name_collection_name, milvus_client)
 
+            # 5.1 商品名查重：同名商品只保留一条记录
+            # （此前重复导入同一文档会插入多条同名记录，导致消歧反问把同一商品列多遍）
+            existing = milvus_client.query(
+                collection_name=item_name_collection_name,
+                filter=f'item_name == "{item_name}"',
+                limit=1,
+                output_fields=["item_name"],
+            )
+            if existing:
+                self.logger.info(f"商品名{item_name}已存在，跳过插入（去重）")
+                return
+
             # 6. 构建数据 行
             item_name_data_row = {
                 "file_title": file_title,
@@ -316,7 +328,7 @@ if __name__ == '__main__':
 
     # 1. 读取chunk.json
     temp_dir = Path(
-        r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir")
+        r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir")
 
     chunk_json_path = temp_dir / "chunks.json"
     output_path = temp_dir / "chunks_item_name.json"

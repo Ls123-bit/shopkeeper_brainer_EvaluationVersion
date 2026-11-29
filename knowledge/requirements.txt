@@ -1,10 +1,31 @@
 # 核心依赖
 minio                    # 对象存储客户端
 langchain-openai         # LangChain OpenAI 集成
-langgraph                # 工作流编排框架   有向无环图
+langgraph==1.2.11        # 工作流编排框架   有向无环图（锁版本：1.2.12+ 对并行节点同 key 写入报 InvalidUpdateError，会打断三路检索图）
+langchain==1.4.1         # ragas 传递依赖（锁版本：langchain 1.5+ 强制 langgraph>=1.2.12，见上）
 grandalf                 # 图布局算法（LangGraph 依赖）  服务于langgrapg 有向无环图 将其形状打印出来
 pymilvus[model]          # Milvus 模型支持
 sentence-transformers    # 句向量模型
 pymongo                  # MongoDB 驱动
 mineru[all]              # PDF 解析工具
 openai-agents            # OpenAI Agent 框架
+
+# 多格式解析（parsers/）
+python-docx              # Word .docx 解析
+openpyxl                 # Excel .xlsx 解析
+python-pptx              # PPT .pptx 解析
+beautifulsoup4           # HTML 预清洗（配合 lxml）
+lxml                     # HTML 解析后端
+html2text                # HTML -> Markdown 转换
+Pillow                   # 多帧 TIFF 拆页 / 图片处理
+
+# OCR（parsers/ocr/）
+rapidocr-onnxruntime     # 主 OCR 引擎（onnxruntime 推理，pip 直装）
+pytesseract              # 二级 OCR 引擎（需系统另装 Tesseract.exe + chi_sim 语言包）
+opencv-python            # 图像预处理（灰度/去噪/二值化）
+
+# 测试
+pytest                   # parsers 单测
+
+# 评测（evals/）
+ragas==0.4.4             # RAG 评测框架（锁版本；自带 langchain 全家桶 + datasets 依赖）
