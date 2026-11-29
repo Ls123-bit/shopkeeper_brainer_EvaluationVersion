@@ -1,0 +1,122 @@
+[
+  {
+    "id": "syn-001",
+    "question": "yo what the heck is this 123-1939 thing on the digital multimeter i just got and why is it so important for me to know about it as an electrical measurement engineer who uses a digital multimeter all the time",
+    "ground_truth": "The number 123-1939 is the model identifier for the RS-12 digital multimeter, which is used to uniquely recognize this specific device among other models. It appears in the documentation and on the product itself, helping ensure correct identification and reference during use and maintenance.",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-002",
+    "question": "在使用数字万用表测量直流电流时，10A量程的保险丝规格是什么？",
+    "ground_truth": "在使用数字万用表测量直流电流时，10A量程的保险丝规格为250V快速熔断保险丝，且最多每15分钟使用一次，每次持续时间不超过30秒。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-003",
+    "question": "安全警示符号在电子设备操作中代表什么含义？",
+    "ground_truth": "安全警示符号用于提示操作中可能存在的危险电压，警告人员避开以防止死亡、严重伤害或设备损坏。例如，WARNING标识表示可能存在危险电压，需避免接触以防严重伤害；CAUTION标识则提示可能造成仪表损坏，需谨慎操作。此外，符号还表明应参照说明书进行操作，并提醒端口可能存在危险电压，同时包含双绝缘保护等安全设计。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-004",
+    "question": "As an electrical safety technician, what is the specific function and significance of the 10A端口 on a multimeter in relation to high-voltage handling protocols and safe measurement practices?",
+    "ground_truth": "The 10A端口 is one of the designated input ports on a multimeter used for measuring high current levels up to 10 amperes. It is specifically designed for safe and accurate measurement of large electrical currents, ensuring compliance with high-voltage handling protocols by providing a dedicated pathway that prevents damage to the instrument and protects the user during high-current measurements.",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-005",
+    "question": "在开启计算机时如何确保微功率短距离无线电发射能力（NFC）的安全使用，并遵循安全手册中的相关规范？",
+    "ground_truth": "在开启计算机时，应首先确保设备已正确组装并短按电源键以启动主机，待指示灯亮起后进入正常工作状态。同时，由于本产品具备微功率短距离无线电发射能力（NFC功能），需遵守《中华人民共和国无线电管理条例》及工业和信息化部公告2019年第52号的相关规定：不得擅自改变使用场景、扩大发射频率范围或加大发射功率，不得更改发射天线，且不得对其他合法无线电台（站）产生有害干扰；若造成干扰，应立即停止使用并消除干扰后方可继续。此外，在使用过程中，必须遵循安全手册要求，例如测量高压电路时需注意个人与设备安全防护，禁止在负极端口电压超过500V以上接地电压时进行电压测试，且在功能开关置于电流、电阻或二极管位置时严禁连接表笔，以防损坏仪表。同时，进行电阻或二极管测试前应放电并断开电源，更换保险丝或电池前须关闭电源并取下表笔，确保电池盖和保险丝盖已装好并拧紧，以保障操作安全。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-006",
+    "question": "如何在进行电阻测量时正确使用功能转盘并确保开启背光灯以提高操作安全性，同时避免因未断电导致的触电风险？",
+    "ground_truth": "在进行电阻测量时，应先将功能转盘置于最高电阻Ω位置，以确保测量范围足够覆盖待测电阻值。随后，将黑色表笔插入负极COM端口，红色表笔插入正极Ω端口，并把表笔接触被测电路或元件，最好断开电路的一端以避免其他路径干扰测量结果。为防止触电，测量前必须断开电源、放电所有电容、取出电池并拔掉电线。开启背光灯可通过按下背光灯键实现，有助于在光线不足环境下清晰读取显示屏数值，但需注意在使用后及时将功能转盘调至“OFF”档以节省电池损耗，同时避免误操作带来的安全隐患。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-007",
+    "question": "H3C LA2608 如何通过 F1 键在开启计算机后进行屏幕亮度调节？",
+    "ground_truth": "H3C LA2608 是一款室内无线网关，其配置与计算机的开启和键盘快捷键功能无直接关联。根据上下文，F1 键在部分型号键盘上用于降低屏幕亮度，但该功能仅支持华为品牌显示器，且需在计算机开启后通过按 F1 键实现。因此，H3C LA2608 本身不涉及通过 F1 键调节屏幕亮度的操作，该功能依赖于计算机的键盘及显示器品牌兼容性。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-008",
+    "question": "在开启计算机后，如何使用红色表笔配合LCD液晶显示功能来测试二极管的正向和反向电压，并确保正确连接万用表的端口？",
+    "ground_truth": "在开启计算机后，首先将红色表笔插入正极V端口，黑色表笔插入负极COM端口，然后将功能选择转盘置于二极管测试位置。通过LCD液晶显示可以观察到：当表笔与二极管接触时，正向电压显示为400至700mV，反向电压则显示“1”符号；若二极管短路，电压接近0V；若开路，则在两种极性下均显示“1”符号。这一过程依赖于万用表的LCD液晶显示提供实时读数，确保测试结果准确可靠。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-009",
+    "question": "How does the H3C LA2608-GM/GU indoor wireless gateway use 4G connectivity to connect to the H3C wireless controller for management and user service provision?",
+    "ground_truth": "The H3C LA2608-GM/GU indoor wireless gateway uses 4G connectivity by installing a SIM card, allowing it to connect via the 3G/4G network to the operator's wireless controller. This connection enables both device management and the provision of wireless services to users, as specified in the configuration setup where the LA2608 communicates with the H3C wireless controller through the 4G network.",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-010",
+    "question": "电源键在华为MateStation S 12代酷睿版中如何用于正常开启和强制关机？",
+    "ground_truth": "在华为MateStation S 12代酷睿版中，电源键用于正常开启计算机：关机状态下短按电源键即可启动设备；开机状态下，长按电源键10秒以上可强制关闭计算机。强制关机会导致未保存的数据丢失，请谨慎使用。",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-011",
+    "question": "According to the safety and maintenance guidelines provided in the documentation, what steps should an electronics technician take if a Brother device exhibits signs of overheating, smoke, or liquid exposure, and how does contacting Brother 呼叫中心 align with the manufacturer's recommendations for ensuring both operational safety and warranty validity?",
+    "ground_truth": "If a Brother device exhibits signs of overheating, smoke, or liquid exposure, the electronics technician must immediately disconnect the device from the power outlet and contact Brother 呼叫中心 or the local Brother dealer. This action is consistent with the manufacturer’s explicit instructions, which emphasize that unauthorized repairs or attempts to fix issues may result in electrical hazards such as fire or electric shock, and could void the warranty. Furthermore, the documentation clearly states that all maintenance, adjustments, and repair matters must be handled by authorized personnel through Brother 呼叫中心 or a local Brother dealer, reinforcing that professional support is required to ensure both safety and continued warranty coverage.",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "syn-012",
+    "question": "How does the H3C LA2608室内无线网关 connect to the operator's wireless controller via 3G/4G network, and where can I find detailed installation steps for this setup according to the H3C LA2608室内无线网关 快速安装指南?",
+    "ground_truth": "The H3C LA2608室内无线网关 connects to the operator's wireless controller by installing a SIM card and using 3G/4G network connectivity, enabling it to provide wireless services to users. This configuration is illustrated in Figure 1, which shows the network setup for LA2608 to establish communication with the wireless controller. For detailed step-by-step instructions on installing and configuring the H3C LA2608室内无线网关, refer to the 'H3C LA2608室内无线网关 快速安装指南'.",
+    "gold_chunks": [],
+    "source_doc": "合成评测集",
+    "tags": [
+      "synthetic"
+    ]
+  }
+]
