@@ -9,3 +9,17 @@ evals/.ragas_cache/
 # 工具缓存（含 token）与备份文件
 .ua/
 *.bak
+
+# 非业务内容：仅本地保留，不入库
+resume_build/
+RAG评测面试QA.md
+system_path_backup.txt
+script/
+docs/
+knowledge/temp_data/
+knowledge/processor/import_processor/temp_dir/
+knowledge/tools/backfill_backup_*.json
+evals/reports/*
+!evals/reports/.gitkeep
+.pytest_cache/
+knowledge/processor/import_processor/willdelete/

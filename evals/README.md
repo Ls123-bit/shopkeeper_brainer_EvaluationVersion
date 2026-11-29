@@ -22,7 +22,6 @@ context recall，LLM-as-judge）。
 | `prompts_zh.py` | 指标中文 prompt 适配（`EVAL_PROMPT_LANG=zh` 默认开） | 已完成 |
 | `synthesize.py` | TestsetGenerator 合成评测集（`python -m evals.synthesize --size 10`，走本地语料不依赖 Milvus） | 已完成 |
 | `check_env.py` | 评测前置自检（占位符 + 四服务连通性，只打 ✓/✗ 不泄密） | 已完成 |
-| 面试 QA 文档 | `../RAG评测面试QA.md`（项目根目录，含全部实战素材与启动手册） | 已完成 |
 
 单测：`tests/test_evals_retrieval_metrics.py` + `tests/test_evals_runner_flow.py`（8 个用例，mock 管道、不连服务）。
 
