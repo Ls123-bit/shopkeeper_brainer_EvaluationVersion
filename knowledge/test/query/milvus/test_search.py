@@ -146,7 +146,7 @@ def main():
     print("Milvus 三种向量检索演示")
     print("=" * 50)
 
-    client = MilvusClient(uri="http://MINIO_HOST:19530")
+    client = MilvusClient(uri="http://<IP>:19530")
     embedding_model = AIClients.get_bge_m3_client()
 
     create_collection(client)

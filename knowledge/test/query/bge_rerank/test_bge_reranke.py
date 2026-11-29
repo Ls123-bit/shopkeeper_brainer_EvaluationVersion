@@ -1,7 +1,7 @@
 from FlagEmbedding import FlagReranker
 
 reranker = FlagReranker(
-    model_name_or_path=r"F:\\agent\\bge-reranker-large\\BAAI_bge-reranker-base",
+    model_name_or_path=r"<MODEL_DIR>\\bge-reranker-large\\BAAI_bge-reranker-base",
     device="cuda",
     use_fp16=True
 )

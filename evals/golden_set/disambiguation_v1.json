@@ -1,0 +1,152 @@
+[
+  {
+    "id": "dis-001",
+    "question": "RS12 怎么测直流电压？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "RS PRO RS-12 数字万用表使用说明书",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["RS-12"]
+  },
+  {
+    "id": "dis-002",
+    "question": "RS-12 换保险丝应该买什么规格的？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "RS PRO RS-12 数字万用表使用说明书",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["RS-12"]
+  },
+  {
+    "id": "dis-003",
+    "question": "H3C LA2608 怎么连接运营商无线控制器？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "H3C LA2608室内无线网关 用户手册",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["LA2608"]
+  },
+  {
+    "id": "dis-004",
+    "question": "华为 MateStation S 怎么用 F10 恢复出厂设置？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "HUAWEI MateStation S 用户指南",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["MateStation S"]
+  },
+  {
+    "id": "dis-005",
+    "question": "MateStation S 死机了怎么强制关机？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "HUAWEI MateStation S 用户指南",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["MateStation S"]
+  },
+  {
+    "id": "dis-006",
+    "question": "HAK180 的保养和维修应该联系谁？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "HAK 180 烫金机产品安全手册",
+    "tags": ["short_name"],
+    "expected_gate": "pass",
+    "expected_items": ["HAK 180"]
+  },
+  {
+    "id": "dis-007",
+    "question": "数字万用表 RS-12 的 HOLD 键是干嘛的？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "RS PRO RS-12 数字万用表使用说明书",
+    "tags": ["typo_or_reorder"],
+    "expected_gate": "pass",
+    "expected_items": ["RS-12"]
+  },
+  {
+    "id": "dis-008",
+    "question": "室内无线网关 LA2608 需要插 SIM 卡吗？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "H3C LA2608室内无线网关 用户手册",
+    "tags": ["typo_or_reorder"],
+    "expected_gate": "pass",
+    "expected_items": ["LA2608"]
+  },
+  {
+    "id": "dis-009",
+    "question": "烫金机 HAK 180 使用环境温度要求是多少？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "HAK 180 烫金机产品安全手册",
+    "tags": ["typo_or_reorder"],
+    "expected_gate": "pass",
+    "expected_items": ["HAK 180"]
+  },
+  {
+    "id": "dis-010",
+    "question": "万用表怎么测交流电压？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["ambiguous"],
+    "expected_gate": "clarify",
+    "expected_items": []
+  },
+  {
+    "id": "dis-011",
+    "question": "台式计算机怎么恢复出厂设置？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["ambiguous"],
+    "expected_gate": "clarify",
+    "expected_items": []
+  },
+  {
+    "id": "dis-012",
+    "question": "无线网关怎么配置拨号规则？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["ambiguous"],
+    "expected_gate": "clarify",
+    "expected_items": []
+  },
+  {
+    "id": "dis-013",
+    "question": "小米路由器 AX6000 忘记管理员密码怎么重置？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["out_of_catalog"],
+    "expected_gate": "reject",
+    "expected_items": []
+  },
+  {
+    "id": "dis-014",
+    "question": "福禄克 F15B+ 万用表怎么测电容？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["out_of_catalog"],
+    "expected_gate": "reject",
+    "expected_items": []
+  },
+  {
+    "id": "dis-015",
+    "question": "你好，请问你们店铺营业时间是几点？",
+    "ground_truth": "",
+    "gold_chunks": [],
+    "source_doc": "",
+    "tags": ["out_of_catalog"],
+    "expected_gate": "reject",
+    "expected_items": []
+  }
+]

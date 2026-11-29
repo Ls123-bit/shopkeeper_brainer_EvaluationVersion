@@ -1,7 +1,8 @@
 from pathlib import Path
 from knowledge.processor.import_processor.base import BaseNode, setup_logging, T
 from knowledge.processor.import_processor.state import ImportGraphState
-from knowledge.processor.import_processor.exceptions import StateFieldError, ValidationError
+from knowledge.processor.import_processor.exceptions import StateFieldError, UnsupportedFormatError
+from knowledge.processor.import_processor.parsers.factory import get_parser_factory
 
 
 class EntryNode(BaseNode):
@@ -37,16 +38,23 @@ class EntryNode(BaseNode):
         if not file_dir_obj.exists():
             raise StateFieldError(node_name=self.name, field_name='file_dir_obj', expected_type=Path)
 
-        # 5. 获取文件的后缀
-        if import_file_path_obj.suffix == '.pdf':
+        # 5. 按后缀三路由（pdf / md / 其它受支持的多格式）
+        suffix = import_file_path_obj.suffix.lower()
+        parser_factory = get_parser_factory()
+        if suffix == '.pdf':
             state['is_pdf_read_enabled'] = True
             state['pdf_path'] = str(import_file_path_obj)
-        elif import_file_path_obj.suffix == '.md':
+        elif suffix == '.md':
             state['is_md_read_enabled'] = True
             state['md_path'] = str(import_file_path_obj)
+        elif parser_factory.is_supported(suffix):
+            # 多格式走 parse_to_md_node（DocumentParserFactory 内部再按后缀选解析器）
+            state['is_parse_enabled'] = True
         else:
-            self.logger.error(f"该文件后缀格式{import_file_path_obj.suffix}不支持")
-            raise ValidationError(message=f"该文件的后缀格式{import_file_path_obj.suffix}不支持", node_name=self.name)
+            self.logger.error(f"该文件后缀格式{suffix}不支持")
+            raise UnsupportedFormatError(ext=suffix,
+                                         supported=parser_factory.supported_extensions(),
+                                         node_name=self.name)
 
         # 6. 获取上传文件的标题，更新到state中
         state['file_title'] = import_file_path_obj.stem
@@ -58,9 +66,9 @@ class EntryNode(BaseNode):
 if __name__ == '__main__':
     entry_node = EntryNode()
     init_state = {
-        # "import_file_path": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
-        "import_file_path": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md",
-        "file_dir": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
+        # "import_file_path": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
+        "import_file_path": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md",
+        "file_dir": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir"
     }
     result = entry_node.process(init_state)
 

@@ -5,7 +5,7 @@ from pymongo import MongoClient
 
 def get_collection():
     """获取数据库集合。"""
-    client = MongoClient("mongodb://admin:123456@MINIO_HOST:27017")
+    client = MongoClient("mongodb://<USER>:<PASSWORD>@<IP>:27017")
     return client["school"]["students"]#client["school"]返回的是db对象   client["school"]["students"]返回的是集合对象
 
 

@@ -128,7 +128,7 @@ if __name__ == '__main__':
     setup_logging()
 
     base_dir = Path(
-        r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
+        r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir"
     )
     input_path = base_dir / "chunks_item_name.json" #从这个目录里面去读文件
     output_path = base_dir / "chunks_vector.json"#写在这个目录下面

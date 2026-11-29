@@ -76,6 +76,21 @@ python -m evals.runner --only gm-014,hw-012 --merge-with evals/reports/run_xxx.j
   （封面/目录/CLI 命令），概述正文未入索引，gold 无处可命中；
 - 拒答题（gm-013 等）：Answer Relevancy 天然低分，行为正确性看 Faithfulness。
 
+## 图片幻觉治理与全量回归（2026-11-29，30 条全量）
+
+基线：`reports/run_20261129_084208.json` → 治理后：`reports/run_20261129_133313.json`
+（改动：`VL_MODEL` 切 `qwen3-vl-plus` + 历史 10 条 chunk 补图片描述重嵌入 + 收紧 `ANSWER_PROMPT` + `AnswerOutPutNode` 全文图片 URL 白名单后置校验与流式防闪现）。
+
+| 指标 | 基线 (`084208`) | 治理后 (`133313`) | 变化 |
+| --- | :---: | :---: | :---: |
+| gold命中 / Recall@all | 0.923 | 0.923 | 持平 |
+| MRR | 0.846 | 0.821 | -0.026（`hw-008/009` 外观图 chunk 补描述后排位提前，Recall 仍为 1.0） |
+| 忠实度 (Faithfulness) | 0.917 | **0.958** | **+0.041** |
+| 答案相关性（可答题 / 全量） | - / 0.855 | **0.900** / 0.811 | 全量受 `hw-011` 严格拒答拉低 |
+| 图片溯源率 | 0.759 | **1.000** | **+0.241** |
+| 图片幻觉率 | 0.233 | **0.000** | **-0.233（7 题全部清零）** |
+| 空【图片】块率 | 0.033 | **0.000** | **-0.033（清零）** |
+
 ## 评测过程中发现的主工程隐患（未改动，建议后续修复）
 
 1. 三路并行检索节点的错误/空结果路径 `return state`（完整状态字典），与其他路
@@ -89,9 +104,10 @@ python -m evals.runner --only gm-014,hw-012 --merge-with evals/reports/run_xxx.j
 4. **商品名消歧门对"H3C LA2608"式问法不稳定**：抽取 LLM 会把类目词"室内无线网关"
    丢掉，`H3C LA2608` 对齐分只有 0.7221（<0.75 确认线，余量 0.028）；把类目词前置
    （"H3C 室内无线网关 LA2608"）抽取 6/6 稳定。建议消歧阈值校准集补这类样本。
-5. **新 DashScope key 调 `qwen3-vl-flash` 返回 404 Model not exist**：图文多模态
-   摘要链路（图片摘要→MinIO）全量降级。需核实模型名（如改为 qwen-vl-flash-*）或
-   账号是否开通该模型。
+5. ~~新 DashScope key 调 `qwen3-vl-flash` 返回 404 Model not exist~~ **已修复（2026-11-29）**：
+   已将 `knowledge/.env` 中 `VL_MODEL` 切至 `qwen3-vl-plus`，通过 `knowledge/tools/backfill_image_desc.py`
+   完成历史 10 个受影响 chunk 的补描述与重嵌入，并同步加固了 `md_to_img_node.py`（关闭 thinking、清洗换行、
+   动态 MIME、统一降级文案），同时在 `query_prompt.py` 与 `AnswerOutPutNode` 落地了图片 URL 白名单后置校验与流式防闪现。
 6. MinerU 新解析把 H3C 手册概述正文切丢（整本手册仅 5 块），见失分点 hc-001；
    建议核查 document_split_node 对"目录+CLI 命令块"密集文档的切分策略。
 

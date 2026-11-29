@@ -1,7 +1,7 @@
 import os.path
 
 import uvicorn
-from fastapi import FastAPI, UploadFile, Depends, BackgroundTasks
+from fastapi import FastAPI, UploadFile, Depends, BackgroundTasks, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,6 +9,7 @@ from knowledge.core.paths import get_front_page_dir
 from knowledge.schema.upload_schema import UploadResponse,TaskStatusResponse
 from knowledge.service.upload_service import UpLoadService
 from knowledge.core.deps import get_upload_file_service
+from knowledge.processor.import_processor.exceptions import UnsupportedFormatError
 from knowledge.utils.task_util import get_task_info
 
 
@@ -66,7 +67,11 @@ def register_router(app: FastAPI):
         Returns:
         """
         # 1. 将上传的文件写入到本地临时目录以及远程MinIO   ——————-路由层 希望真正的逻辑写到service业务层里面去
-        task_id, import_file_path, file_dir = upload_service.process_upload_file(file)
+        # 1.1 不支持的格式直接 400（service 层前置校验抛出），错误信息透传给前端
+        try:
+            task_id, import_file_path, file_dir = upload_service.process_upload_file(file)
+        except UnsupportedFormatError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
         # 2. 运行整个导入的图谱(耗时：节点多【pdf解析很慢】前端发请求的人来说 迟迟得不到这个请求的响应 下面根据任务id查询状态这个动作就完成不了)后台任务慢慢做
         background_tasks.add_task(upload_service.run_import_graph, task_id, import_file_path, file_dir)#fastapi的 background_tasks.add_task 添加个任务给后台

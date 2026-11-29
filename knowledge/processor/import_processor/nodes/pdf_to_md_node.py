@@ -147,7 +147,7 @@ class PdfToMdNode(BaseNode):  #继承BaseNode类 ctrl+o重写里面的process方
         :param import_file_path_obj:
         :param file_dir_obj:
         :return:
-        md_path= D:\develop\develop\workspace\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md
+        md_path= <WORKSPACE>\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md
 
         Path:吉祥三包：name:全名[文件名字.后缀]   stem【文件名字，没有后缀】    suffix【文件的后缀】
         """
@@ -168,8 +168,8 @@ if __name__ == '__main__':
 
     # 2. 构建该节点状态     使用的是字典
     init_state = {
-        "import_file_path": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
-        "file_dir": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用"
+        "import_file_path": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
+        "file_dir": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用"
     }
 
     # 3. 直接调用process

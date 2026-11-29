@@ -197,7 +197,7 @@ def _cli_main() -> None:
     setup_logging()
 
     temp_dir = Path(
-        r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
+        r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir"
         )
     input_path = temp_dir / "chunks_vector_bak.json"
     output_path = temp_dir / "chunks_vector_ids.json"

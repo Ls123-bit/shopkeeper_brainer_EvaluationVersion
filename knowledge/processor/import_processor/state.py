@@ -36,6 +36,8 @@ class ImportGraphState(TypedDict, total=False):
 
     is_pdf_read_enabled: bool  # 是否启用 PDF 读取
 
+    is_parse_enabled: bool  # 是否启用多格式解析（docx/xlsx/pptx/txt/html/图片，走 parse_to_md_node）
+
     # ==================== 路径信息 ====================
 
     import_file_path: str  # 导入文件路径
@@ -51,6 +53,8 @@ class ImportGraphState(TypedDict, total=False):
     file_title: str  # 文件标题（不含扩展名）
 
     item_name: str  # 识别出的商品/产品名称(方便程序员用)
+
+    parser_name: str  # 多格式解析使用的解析器名（如 docx_parser，便于任务日志排查）
 
     # ==================== 处理中间数据 ====================
 
@@ -71,6 +75,8 @@ GRAPH_DEFAULT_STATE: ImportGraphState = {
 
     "is_md_read_enabled": False,
 
+    "is_parse_enabled": False,
+
     "file_dir": "",
 
     "import_file_path": "",
@@ -86,6 +92,8 @@ GRAPH_DEFAULT_STATE: ImportGraphState = {
     "chunks": [],
 
     "item_name": "",
+
+    "parser_name": "",
 
 }
 

@@ -1,6 +1,6 @@
 from modelscope import snapshot_download
 
-local_dir = snapshot_download(model_id="BAAI/bge-m3", local_dir=r"F:\agent\bge-m3")
+local_dir = snapshot_download(model_id="BAAI/bge-m3", local_dir=r"<MODEL_DIR>\bge-m3")
 
 print(local_dir)
 

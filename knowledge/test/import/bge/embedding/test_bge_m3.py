@@ -2,7 +2,7 @@ from pymilvus.model.hybrid import BGEM3EmbeddingFunction
 
 # bge3-m3嵌入模型默认输出的稠密向量维度是1024  稀疏向量没有维度这个概念
 bge_m3_ef = BGEM3EmbeddingFunction(
-    model_name=r'F:\agent\bge-m3',#一旦把BGE-M3下载到本地 模型的名字就写本地的路径地址
+    model_name=r'<MODEL_DIR>\bge-m3',#一旦把BGE-M3下载到本地 模型的名字就写本地的路径地址
     device='cuda:0',  # Specify the device to use, e.g., 'cpu' or 'cuda:0'使用GPU
     use_fp16=True  # Specify whether to use fp16. Set to `False` if `device` is `cpu`.  # 半精度true 快一点(但一定要是GPU支持的)         单精度  false 慢一点
 )

@@ -106,3 +106,29 @@ class MinioError(StorageError):
 class ValidationError(ImportProcessError):
     """数据验证错误：输入数据不符合预期"""
     pass
+
+
+class UnsupportedFormatError(ValidationError):
+    """不支持的文件格式：后缀不在 DocumentParserFactory 注册表中
+
+    Attributes:
+        ext: 不支持的文件后缀（如 .doc）
+        supported: 当前支持的后缀集合（用于拼装提示信息）
+    """
+
+    def __init__(self, ext: str = "", supported: "set[str] | None" = None,
+                 message: str = "", node_name: str = "", cause: Exception = None):
+        self.ext = ext
+        self.supported = supported
+        if not message:
+            message = f"不支持的文件格式: {ext or '未知后缀'}"
+            if supported:
+                message += f"，当前支持: {', '.join(sorted(supported))}"
+            if ext and ext in {".doc", ".xls", ".ppt"}:
+                message += f"（旧版 {ext} 格式请先用 Office 另存为对应的新格式，如 .docx/.xlsx/.pptx）"
+        super().__init__(message, node_name=node_name, cause=cause)
+
+
+class DocumentParseError(FileProcessingError):
+    """文档解析错误：DocumentParser 解析过程失败（损坏文件、引擎异常等）"""
+    pass

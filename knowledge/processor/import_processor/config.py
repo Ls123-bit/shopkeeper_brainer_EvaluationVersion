@@ -28,6 +28,26 @@ class ImportConfig:
         default_factory=lambda: {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"}
     )
 
+    # ==================== 多格式解析 / OCR 配置 ====================
+    excel_max_table_rows: int = field(
+        default_factory=lambda: int(os.getenv("EXCEL_MAX_TABLE_ROWS", "50"))
+    )
+    ocr_confidence_threshold: float = field(
+        default_factory=lambda: float(os.getenv("OCR_CONFIDENCE_THRESHOLD", "0.6"))
+    )
+    ocr_preprocess: str = field(
+        default_factory=lambda: os.getenv("OCR_PREPROCESS", "light")  # none/light/full
+    )
+    ocr_secondary_engine: str = field(
+        default_factory=lambda: os.getenv("OCR_SECONDARY_ENGINE", "auto")  # auto/off
+    )
+    ocr_llm_correct: bool = field(
+        default_factory=lambda: os.getenv("OCR_LLM_CORRECT", "false").lower() == "true"
+    )
+    mathpix_api_key: str = field(
+        default_factory=lambda: os.getenv("MATHPIX_API_KEY", "")  # 空 = 公式模块禁用
+    )
+
     # ==================== LLM 配置 ====================
     openai_api_base: str = field(
         default_factory=lambda: os.getenv("OPENAI_API_BASE", "")
@@ -88,7 +108,7 @@ class ImportConfig:
         """从环境变量加载配置"""
         return cls()   #相当于得到ImportConfig这个类的实例
 
-    # http://MINIO_HOST:9000/
+    # http://<IP>:9000/
     def get_minio_base_url(self):
         base_protocol = "https://" if self.minio_secure else "http://"
         return base_protocol + f"{self.minio_endpoint}"

@@ -3,14 +3,14 @@ from minio.error import S3Error
 
 def main():
     # 1. 实例化MinIO客户端
-    client = Minio("MINIO_HOST:9000",
-                   access_key="minioadmin",
-                   secret_key="minioadmin",
+    client = Minio("<IP>:9000",
+                   access_key="<ACCESS_KEY>",
+                   secret_key="<SECRET_KEY>",
                    secure=False
                    )
 
     # 2. 上传的文件地址  todo
-    source_file = "D:\\生产软件\\Obsidian的仓库\\day3_MD图片处理节点编码\\images\\19.节点在流程中的位置.jpg"
+    source_file = "<IMAGE_DIR>\\19.节点在流程中的位置.jpg"
 
     # 3. 桶名
     bucket_name = "python-test-bucket"

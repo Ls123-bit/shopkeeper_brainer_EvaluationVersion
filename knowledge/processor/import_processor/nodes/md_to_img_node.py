@@ -339,6 +339,32 @@ class _ImageScanner:
         return "\n\n".join(selected)
 
 
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+_DEFAULT_IMAGE_FALLBACK = "暂无图片描述"
+_IMAGE_MIME_BY_EXT = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".webp": "image/webp",
+}
+
+
+def _infer_image_mime(img_path: str) -> str:
+    """根据图片文件扩展名推断 data URI 的 MIME 类型，未知后缀兜底 image/jpeg。"""
+    ext = Path(str(img_path)).suffix.lower()
+    return _IMAGE_MIME_BY_EXT.get(ext, "image/jpeg")
+
+
+def _clean_vlm_summary(text: Optional[str]) -> str:
+    """清理 VLM 输出中的 <think> 思考段与换行符，保证可安全写入 Markdown alt 文本。"""
+    cleaned = _THINK_RE.sub("", text or "")
+    cleaned = re.sub(r"[\r\n]+", " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return cleaned
+
+
 class _VLMSummarizer:
     """
     主要职责：
@@ -368,8 +394,9 @@ class _VLMSummarizer:
         try:
             vlm_client = AIClients.get_vlm_client()
         except Exception as e:
+            self.logger.error(f"获取VLM客户端失败，全部图片降级为默认占位符: {e}")
             for img_info in img_info_list:
-                summaries[img_info.name] = "暂无摘要"
+                summaries[img_info.name] = _DEFAULT_IMAGE_FALLBACK
             return summaries
 
         # 2.调用VLM 为每一张图片生成摘要
@@ -393,6 +420,10 @@ class _VLMSummarizer:
          str:图片摘要
 
         """
+        if not (vl_model or "").strip():
+            self.logger.error(f"VL_MODEL 未配置，图片摘要降级: {img_info.path}")
+            return _DEFAULT_IMAGE_FALLBACK
+
         # 1. 构造VLM需要的上下文（标题名、上文内容、下文内容）
         parts = [p for p in
                  (img_info.imag_context.head, img_info.imag_context.pre_text, img_info.imag_context.post_text) if p]
@@ -402,11 +433,13 @@ class _VLMSummarizer:
 
         # 3. 根据图片地址获取到图片的内容（二进制字节流）---文本协议认识（base64编码）--->解码（‘utf-8’）--->字符串（文本协议能传输） ---- 根据收到字符串解码（二进制字节流 还原图片内容）
         try:
-            with  open(img_info.path, 'rb') as f:
+            with open(img_info.path, 'rb') as f:
                 img_data = base64.b64encode(f.read()).decode('utf-8')
         except IOError as e:
             self.logger.error(f"读取图片文件{img_info.path} 内容失败: {e}")
-            return "暂无图片描述"
+            return _DEFAULT_IMAGE_FALLBACK
+
+        mime_type = _infer_image_mime(img_info.path)
 
         # 4. 利用vlm客户端调用VLM模型   将图片给到VLM的方式就两种：1.给到网上可以直接访问到的图片地址URL 2.把图片的内容从本地读取出来 转换成为可以进行网络传输的文本内容（字符串）将图片的内容转成的字符串再去构建请求的时候放在请求体里面去json 这样对方服务端收到请求后可以根据编码的方式进行解码 还原为二进制的字节流
         try:
@@ -424,22 +457,29 @@ class _VLMSummarizer:
                                 f"  2. 图片上下文：{final_context}\n"
                                 f"请结合图片内容和上述上下文信息，"
                                 f"用中文简要总结这张图片的内容，"
-                                f"生成一个精准的中文标题摘要（不要包含图片二字）。"
+                                f"生成一个精准的中文标题摘要（不要包含“图片”二字，也不要重复完整产品型号名）。"
                             ),
                         },
                         {
                             "type": "image_url",
                             "image_url": {
-                                "url": f"data:image/jpeg;base64,{img_data}"
+                                "url": f"data:{mime_type};base64,{img_data}"
                             },
                         },
                     ],
                 }],
+                max_tokens=1024,
+                extra_body={"enable_thinking": False},
             )
-            return resp.choices[0].message.content.strip()
+            raw_content = resp.choices[0].message.content if resp.choices else ""
+            cleaned = _clean_vlm_summary(raw_content)
+            if not cleaned:
+                self.logger.error(f"VLM 返回空图片摘要，已降级: {img_info.path}")
+                return _DEFAULT_IMAGE_FALLBACK
+            return cleaned
         except Exception as e:
             self.logger.error(f"图片摘要生成失败 {img_info.path}: {e}")
-            return "暂无图片描述"
+            return _DEFAULT_IMAGE_FALLBACK
 
     def _enforce_rate_limit(
             self, timestamps: Deque[float],
@@ -520,7 +560,7 @@ class _ImageUploader:
                 minio_client.fput_object(
                     minio_bucket_name, object_name, img_info.path)
                 # 2.2 自己拼装路径
-                # todo http://MINIO_HOST:9000/桶名/对象名   注意修改config.py里面的配置
+                # todo http://<IP>:9000/桶名/对象名   注意修改config.py里面的配置
                 self.logger.info(f"成功将图片{img_info.name}上传到MinIO中")
                 remote_urls[img_info.name] = f"{minio_url}/{minio_bucket_name}/{object_name}"
             except Exception as e:
@@ -635,6 +675,6 @@ if __name__ == '__main__':
     setup_logging()
     md_img_node = MarkDownToImgNode()
     init_state = {
-        "md_path": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md"
+        "md_path": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用.md"
     }
     md_img_node.process(init_state)

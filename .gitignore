@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .env
 evals/.ragas_cache/
+
+# 工具缓存（含 token）与备份文件
+.ua/
+*.bak

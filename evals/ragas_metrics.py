@@ -72,10 +72,13 @@ async def _score_all(metrics: dict, question: str, answer: str, contexts: list[s
     return dict(pairs)
 
 
-def score_case(
+async def ascore_case(
     metrics: dict[str, Any], *, question: str, answer: str, contexts: list[str], ground_truth: str
 ) -> dict[str, float | None]:
-    """对单条用例并发打四件套分；任一失败该项为 None。
+    """在调用方事件循环内对单条用例并发打四件套分；任一失败该项为 None。
+
+    批量评测请复用同一事件循环连续 await 本函数，避免 AsyncOpenAI/httpx 客户端
+    跨事件循环复用导致 Event loop is closed 或连接泄漏。
 
     消歧/拒答类用例没有检索上下文：依赖上下文的三个指标直接记 None
     （打分必然抛错，提前跳过保持报告干净），answer_relevancy 仍正常打分。
@@ -85,6 +88,43 @@ def score_case(
     if not contexts:
         for name in ("faithfulness", "context_precision", "context_recall"):
             result[name] = None
-            scored_metrics.pop(name)
-    result.update(asyncio.run(_score_all(scored_metrics, question, answer, contexts, ground_truth)))
+            scored_metrics.pop(name, None)
+    if scored_metrics:
+        result.update(await _score_all(scored_metrics, question, answer, contexts, ground_truth))
     return {k: result.get(k) for k in metrics.keys()}
+
+
+async def aclose_metrics(metrics: dict[str, Any] | None) -> None:
+    """在同一事件循环退出前优雅关闭底层 AsyncOpenAI 客户端，避免连接泄漏。"""
+    if not metrics:
+        return
+    closed_ids: set[int] = set()
+    for metric in metrics.values():
+        llm = getattr(metric, "llm", None)
+        client = getattr(llm, "client", None)
+        if client is None or id(client) in closed_ids:
+            continue
+        closed_ids.add(id(client))
+        close_fn = getattr(client, "close", None) or getattr(client, "aclose", None)
+        if callable(close_fn):
+            try:
+                maybe_coro = close_fn()
+                if asyncio.iscoroutine(maybe_coro):
+                    await maybe_coro
+            except Exception:
+                pass
+
+
+def score_case(
+    metrics: dict[str, Any], *, question: str, answer: str, contexts: list[str], ground_truth: str
+) -> dict[str, float | None]:
+    """单题同步包装（兼容独立脚本/单测）；批量评测请使用 ascore_case 共享事件循环。"""
+    return asyncio.run(
+        ascore_case(
+            metrics,
+            question=question,
+            answer=answer,
+            contexts=contexts,
+            ground_truth=ground_truth,
+        )
+    )

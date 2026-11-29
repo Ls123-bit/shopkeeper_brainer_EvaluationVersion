@@ -1,4 +1,6 @@
+import re
 from typing import List, Dict, Any, Tuple
+from urllib.parse import unquote
 from langchain_openai import ChatOpenAI
 from knowledge.processor.query_processor.base import BaseNode, T
 from knowledge.processor.query_processor.state import QueryGraphState
@@ -7,6 +9,170 @@ from knowledge.utils.mongo_history_util import save_chat_message
 from knowledge.utils.task_util import set_task_result
 from knowledge.utils.sse_util import push_sse_event, SSEEvent
 from knowledge.prompts.query_prompt import ANSWER_PROMPT
+
+# 匹配【图片】/ [图片] 独立区块（从标记到文末或下一个二级标题）
+_IMAGE_MARKER_RE = re.compile(r"(?:【\s*图片\s*】|\[\s*图片\s*\])")
+_IMAGE_BLOCK_RE = re.compile(
+    r"(?:\r?\n)*[ \t]*(?:【\s*图片\s*】|\[\s*图片\s*\])[ \t]*(?P<body>[\s\S]*?)(?=\r?\n##\s|\Z)"
+)
+# 尖括号包裹的完整 URL（兼容路径含空格与括号）
+_ANGLE_URL_RE = re.compile(r"<(https?://[^<>\r\n]+)>")
+# Markdown 图片：优先匹配以图片后缀结尾的 URL（兼容路径内含括号，如华为手册文件名）
+_MD_IMAGE_EXT_RE = re.compile(
+    r"!\[[^\]]*\]\((https?://[^\r\n]+?\.(?:jpg|jpeg|png|webp|gif|bmp|svg)(?:\?[^\s\)\r\n]*)?)\)",
+    re.IGNORECASE,
+)
+# Markdown 图片兜底（无常见后缀的假链，如 ![图](https://example.com/img)）
+_MD_IMAGE_FALLBACK_RE = re.compile(r"!\[[^\]]*\]\((https?://[^\)\r\n]+)\)")
+# 裸 URL 匹配
+_BARE_URL_RE = re.compile(r"https?://[^\s<>\"'\)\]]+")
+# 裸图片后缀 URL（含常见图片扩展名）
+_BARE_IMAGE_URL_RE = re.compile(
+    r"https?://[^\s<>\"'\)\]]+?\.(?:jpg|jpeg|png|webp|gif|bmp|svg)(?:\?[^\s<>\"'\)\]]*)?",
+    re.IGNORECASE,
+)
+# 流式输出中可能被切开的半截图片标记后缀（如 "【"、"【图"、"[图片"）
+_PARTIAL_MARKER_TAIL_RE = re.compile(r"(?:【\s*图?片?\s*|\[\s*图?片?\s*)$")
+
+
+def _clean_url(url: str) -> str:
+    return (url or "").strip().rstrip(".,;。，；>）)]")
+
+
+def _normalize_url(url: str) -> str:
+    return unquote(_clean_url(url))
+
+
+def _build_context_pools(reranked_docs: List[Dict[str, Any]] | None) -> Tuple[str, str]:
+    """拼接本次检索上下文的原文池与 URL 解码池，用于白名单校验。"""
+    parts: List[str] = []
+    for doc in reranked_docs or []:
+        if not isinstance(doc, dict):
+            continue
+        content = doc.get("content")
+        if content:
+            parts.append(str(content))
+        meta_url = doc.get("url")
+        if meta_url:
+            parts.append(str(meta_url))
+    raw_pool = "\n".join(parts)
+    return raw_pool, unquote(raw_pool)
+
+
+def _is_url_grounded(url: str, pool_raw: str, pool_unquoted: str) -> bool:
+    """判断候选图片 URL 是否真实出现在本次 reranked_docs 上下文中。"""
+    cleaned = _clean_url(url)
+    if not cleaned or not cleaned.startswith(("http://", "https://")):
+        return False
+    if not pool_raw:
+        return False
+    norm = _normalize_url(cleaned)
+    return (cleaned in pool_raw) or (norm in pool_unquoted)
+
+
+def _extract_urls_from_image_block(body: str) -> List[str]:
+    """从【图片】区块正文中提取候选 URL（去重保序，兼容尖括号、Markdown、含空格路径）。"""
+    candidates: List[str] = []
+    # 1. Markdown 图片（含带括号的路径）
+    for m in _MD_IMAGE_EXT_RE.finditer(body):
+        candidates.append(m.group(1))
+    stripped = _MD_IMAGE_EXT_RE.sub("", body)
+    for m in _MD_IMAGE_FALLBACK_RE.finditer(stripped):
+        candidates.append(m.group(1))
+    stripped = _MD_IMAGE_FALLBACK_RE.sub("", stripped)
+    # 2. 尖括号完整 URL（支持路径含空格）
+    for m in _ANGLE_URL_RE.finditer(stripped):
+        candidates.append(m.group(1))
+    stripped = _ANGLE_URL_RE.sub("", stripped)
+    # 3. 逐行提取裸 URL（整行以 http(s):// 开头时保留完整行以支持路径含空格）
+    for line in stripped.splitlines():
+        line_s = line.strip()
+        if not line_s:
+            continue
+        if line_s.startswith(("http://", "https://")):
+            candidates.append(line_s)
+        else:
+            for m in _BARE_URL_RE.finditer(line_s):
+                candidates.append(m.group(0))
+
+    urls: List[str] = []
+    seen = set()
+    for raw in candidates:
+        cleaned = _clean_url(raw)
+        if not cleaned:
+            continue
+        norm = _normalize_url(cleaned)
+        if norm not in seen:
+            seen.add(norm)
+            urls.append(cleaned)
+    return urls
+
+
+def sanitize_answer_images(
+    answer: str, reranked_docs: List[Dict[str, Any]] | None
+) -> str:
+    """图片 URL 白名单后置校验（全文拦截）：
+    1. 校验【图片】/[图片] 区块中的所有 URL，仅放行真实出现在 reranked_docs 中的链接；
+       若删完后无合法链接，连同【图片】标题一并移除；
+    2. 校验正文中的 Markdown 图片与裸图片 URL，剔除不在白名单中的伪造链接。
+    """
+    if not answer:
+        return answer
+
+    pool_raw, pool_unquoted = _build_context_pools(reranked_docs)
+
+    # 1. 抽取并清洗所有【图片】区块，收集去重后的合法图片 URL
+    valid_block_urls: List[str] = []
+    seen_block = set()
+
+    def _collect_block(match: re.Match) -> str:
+        body = match.group("body") or ""
+        for u in _extract_urls_from_image_block(body):
+            if _is_url_grounded(u, pool_raw, pool_unquoted):
+                norm = _normalize_url(u)
+                if norm not in seen_block:
+                    seen_block.add(norm)
+                    valid_block_urls.append(u)
+        return ""
+
+    body_text = _IMAGE_BLOCK_RE.sub(_collect_block, answer)
+
+    # 2. 清洗正文中的 Markdown 图片（优先带后缀，再兜底）
+    def _filter_md_image(match: re.Match) -> str:
+        url = match.group(1)
+        return match.group(0) if _is_url_grounded(url, pool_raw, pool_unquoted) else ""
+
+    body_text = _MD_IMAGE_EXT_RE.sub(_filter_md_image, body_text)
+    body_text = _MD_IMAGE_FALLBACK_RE.sub(_filter_md_image, body_text)
+
+    # 3. 清洗正文中的尖括号图片 URL 与裸图片 URL
+    def _filter_angle_url(match: re.Match) -> str:
+        url = match.group(1)
+        if _BARE_IMAGE_URL_RE.fullmatch(_clean_url(url)):
+            return match.group(0) if _is_url_grounded(url, pool_raw, pool_unquoted) else ""
+        return match.group(0)
+
+    def _filter_bare_image_url(match: re.Match) -> str:
+        url = match.group(0)
+        return match.group(0) if _is_url_grounded(url, pool_raw, pool_unquoted) else ""
+
+    body_text = _ANGLE_URL_RE.sub(_filter_angle_url, body_text)
+    body_text = _BARE_IMAGE_URL_RE.sub(_filter_bare_image_url, body_text)
+
+    # 4. 规整多余空行，并在存在合法图片时重新拼接干净的【图片】区块
+    body_text = re.sub(r"\n{3,}", "\n\n", body_text).strip()
+    if valid_block_urls:
+        image_block = "【图片】\n" + "\n".join(valid_block_urls)
+        return f"{body_text}\n\n{image_block}" if body_text else image_block
+    return body_text
+
+
+def _split_safe_stream_prefix(pending: str) -> Tuple[str, str]:
+    """拆分可安全立即推送的前缀与可能构成半截【图片】标记的尾部。"""
+    m = _PARTIAL_MARKER_TAIL_RE.search(pending)
+    if m:
+        return pending[:m.start()], pending[m.start():]
+    return pending, ""
 
 
 class AnswerOutPutNode(BaseNode):
@@ -194,16 +360,17 @@ class AnswerOutPutNode(BaseNode):
             state['answer'] = "LLM暂无法回答"
             return
 
+        reranked_docs = state.get('reranked_docs') or []
+
         # 2. 判断流式开关
         if state.get('is_stream'):
-            # 2.1 流式调用
-            # 获取llm的结果(stream)
-            # 写入到sse队列
-            state['answer'] = self._stream_llm(task_id, prompt, llm_client)
+            # 2.1 流式调用：遇【图片】前实时推 DELTA，遇后缓冲校验再推出，结束后全文清洗入 state
+            state['answer'] = self._stream_llm(task_id, prompt, llm_client, reranked_docs)
 
         else:
-            # 2.2 非流式调用  /同步调用
-            state['answer'] = self._invoke_llm(prompt, llm_client)
+            # 2.2 非流式调用 / 同步调用：生成后执行图片 URL 白名单全文清洗
+            raw_answer = self._invoke_llm(prompt, llm_client)
+            state['answer'] = sanitize_answer_images(raw_answer, reranked_docs)
             # 写入到任务结果队列中(非流式调用)
             set_task_result(task_id=task_id, key="answer", value=state['answer'])
 
@@ -232,33 +399,80 @@ class AnswerOutPutNode(BaseNode):
         except Exception as e:
             return "LLM暂无法回答"
 
-    def _stream_llm(self, task_id, prompt, llm_client) -> str:
+    def _stream_llm(
+        self,
+        task_id: str,
+        prompt: str,
+        llm_client: ChatOpenAI,
+        reranked_docs: List[Dict[str, Any]] | None = None,
+    ) -> str:
         """
-        流式调用
-        Args:
-            prompt:
-            llm_client:
-
-        Returns:
-
+        流式调用：
+        - 遇到【图片】/[图片] 标记前，正常逐块推送 SSEEvent.DELTA；
+        - 遇到图片标记后开始缓冲直至流结束，经白名单校验后再一次性推送合法【图片】区块；
+        - 返回值始终为经全文白名单清洗后的完整答案，用于 state['answer'] 与历史入库。
         """
-        accelerate_delta = ""  # 获取全量数据
+        full_text = ""
+        pending_tail = ""
+        buffering_images = False
+        pushed_any = False
         try:
-            # 1. 流式调用
             for chunk in llm_client.stream(prompt):
-
-                # 1.1 获取片段的内容
                 delta_text = getattr(chunk, 'content', "") or ""
-                if delta_text:  # 增量放到sse队列
-                    push_sse_event(task_id=task_id,
-                                   event=SSEEvent.DELTA,
-                                   data={"delta": delta_text}#流式输出的增量
-                                   )
-                    accelerate_delta += delta_text
+                if not delta_text:
+                    continue
+                full_text += delta_text
+
+                if buffering_images:
+                    continue
+
+                pending_tail += delta_text
+                marker_match = _IMAGE_MARKER_RE.search(pending_tail)
+                if marker_match:
+                    before_marker = pending_tail[:marker_match.start()]
+                    if before_marker:
+                        push_sse_event(
+                            task_id=task_id,
+                            event=SSEEvent.DELTA,
+                            data={"delta": before_marker},
+                        )
+                        pushed_any = True
+                    pending_tail = ""
+                    buffering_images = True
+                else:
+                    safe_prefix, pending_tail = _split_safe_stream_prefix(pending_tail)
+                    if safe_prefix:
+                        push_sse_event(
+                            task_id=task_id,
+                            event=SSEEvent.DELTA,
+                            data={"delta": safe_prefix},
+                        )
+                        pushed_any = True
         except Exception as e:
             return "LLM暂无法回答"
 
-        return accelerate_delta
+        sanitized = sanitize_answer_images(full_text, reranked_docs)
+
+        if buffering_images:
+            # 仅把校验通过后的合法【图片】区块推给前端；无合法图则不推送
+            block_match = _IMAGE_BLOCK_RE.search(sanitized)
+            if block_match:
+                valid_block = block_match.group(0).strip()
+                prefix = "\n\n" if pushed_any else ""
+                push_sse_event(
+                    task_id=task_id,
+                    event=SSEEvent.DELTA,
+                    data={"delta": f"{prefix}{valid_block}"},
+                )
+        elif pending_tail:
+            # 流结束仍未构成完整【图片】标记，把尾部安全文本冲刷出去
+            push_sse_event(
+                task_id=task_id,
+                event=SSEEvent.DELTA,
+                data={"delta": pending_tail},
+            )
+
+        return sanitized
 
     def save_history(self, state: QueryGraphState):
         """

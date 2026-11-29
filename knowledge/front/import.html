@@ -385,8 +385,8 @@
 
     <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <div class="upload-icon">☁️</div>
-        <div class="upload-text">点击或拖拽文件到此处 (PDF/MD)</div>
-        <input type="file" id="fileInput" class="file-input"  accept=".pdf,.md">
+        <div class="upload-text">点击或拖拽文件到此处 (PDF/MD/Word/Excel/PPT/TXT/HTML/图片)</div>
+        <input type="file" id="fileInput" class="file-input" accept=".pdf,.md,.docx,.xlsx,.pptx,.txt,.html,.htm,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff">
     </div>
 
     <div id="fileList" class="file-list">
@@ -448,9 +448,9 @@
 
     async function uploadFile(file) {
         // === 核心逻辑优化：动态判断总节点数 ===
-        const isPDF = file.name.toLowerCase().endsWith('.pdf');
-        // PDF 需要 9 步（含上传），MD 跳过 pdf_to_md 需要 8 步
-        const totalNodes = isPDF ? 8 : 7;
+        const isMD = file.name.toLowerCase().endsWith('.md');
+        // PDF/Word/Excel 等需要转换节点的都是 8 步（含上传），MD 直接进 md_to_img 为 7 步
+        const totalNodes = isMD ? 7 : 8;
 
         const id = 'file-' + Math.random().toString(36).substr(2, 8);
         const html = `

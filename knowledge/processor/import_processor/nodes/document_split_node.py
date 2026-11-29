@@ -341,7 +341,7 @@ class DocumentSplitNode(BaseNode):
 if __name__ == '__main__':
     document_split_node = DocumentSplitNode()
 
-    md_path = r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用_new.md"
+    md_path = r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用\hybrid_auto\万用表的使用_new.md"
 
     with open(md_path, "r", encoding="utf-8") as f:
         md_content = f.read()
@@ -349,6 +349,6 @@ if __name__ == '__main__':
     init_state = {
         "md_content": md_content,
         "file_title": "万用表的使用",
-        "file_dir": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
+        "file_dir": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir"
     }
     document_split_node.process(init_state)

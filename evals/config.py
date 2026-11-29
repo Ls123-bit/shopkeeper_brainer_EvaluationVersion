@@ -46,3 +46,20 @@ EVAL_LLM_CACHE: bool = os.getenv("EVAL_LLM_CACHE", "true") == "true"
 RAGAS_CACHE_DIR: Path = EVALS_DIR / ".ragas_cache"
 # 评测 prompt 语言：zh = 中文指令（M3 适配，只翻 instruction、不动 schema/examples），en = ragas 默认英文
 EVAL_PROMPT_LANG: str = os.getenv("EVAL_PROMPT_LANG", "zh")
+
+# ---- 质量门禁默认阈值（--gate 使用，均支持环境变量覆盖）----
+# 相对基线最大允许恶化幅度（2% = 0.02）
+EVAL_GATE_MAX_DROP: float = float(os.getenv("EVAL_GATE_MAX_DROP", "0.02"))
+# 逐题退化清单触发阈值（单题任意核心指标下降 >= 0.10 即列入退化清单）
+EVAL_REGRESSION_CASE_DELTA: float = float(os.getenv("EVAL_REGRESSION_CASE_DELTA", "0.10"))
+# 绝对底线：越高越好（min） / 越低越好（max）
+EVAL_GATE_MIN_THRESHOLDS: dict[str, float] = {
+    "recall_at_all": float(os.getenv("EVAL_GATE_MIN_RECALL", "0.85")),
+    "ragas_faithfulness": float(os.getenv("EVAL_GATE_MIN_FAITHFULNESS", "0.85")),
+    "refusal_accuracy": float(os.getenv("EVAL_GATE_MIN_REFUSAL", "0.70")),
+    "gate_accuracy": float(os.getenv("EVAL_GATE_MIN_GATE_ACC", "0.80")),
+}
+EVAL_GATE_MAX_THRESHOLDS: dict[str, float] = {
+    "image_hallucination_rate": float(os.getenv("EVAL_GATE_MAX_IMG_HALLUCINATION", "0.10")),
+    "false_block_rate": float(os.getenv("EVAL_GATE_MAX_FALSE_BLOCK", "0.20")),
+}

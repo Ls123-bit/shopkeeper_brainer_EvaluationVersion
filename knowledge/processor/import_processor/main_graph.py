@@ -6,6 +6,7 @@ from langgraph.graph import END
 from knowledge.processor.import_processor.base import setup_logging
 from knowledge.processor.import_processor.nodes.pdf_to_md_node import PdfToMdNode
 from knowledge.processor.import_processor.nodes.entry_node import EntryNode
+from knowledge.processor.import_processor.nodes.parse_to_md_node import ParseToMdNode
 from knowledge.processor.import_processor.nodes.md_to_img_node import MarkDownToImgNode
 from knowledge.processor.import_processor.nodes.document_split_node import DocumentSplitNode
 from knowledge.processor.import_processor.nodes.item_name_recognition_node import ItemNameRecognitionNode
@@ -26,15 +27,17 @@ from knowledge.processor.import_processor.state import ImportGraphState
 
 def import_router(state: ImportGraphState):#定义路由函数
     """
-    根据state中的 is_pdf_read_enabled is_md_read_enabled 决定如何到达下一个节点
+    根据state中的 is_pdf_read_enabled is_md_read_enabled is_parse_enabled 决定如何到达下一个节点
     Returns:
 
     """
-    # 1. 获取上传的文件属于pdf or md
+    # 1. 获取上传的文件属于pdf or md or 其它多格式
     if state.get('is_pdf_read_enabled'):
         return "pdf_to_md_node"
     if state.get('is_md_read_enabled'):
         return "md_to_img_node"
+    if state.get('is_parse_enabled'):
+        return "parse_to_md_node"
     return END
 
 
@@ -59,6 +62,7 @@ def import_graph() -> CompiledStateGraph:
     node_name_obj = {
         "entry_node": EntryNode(),
         "pdf_to_md_node": PdfToMdNode(),
+        "parse_to_md_node": ParseToMdNode(),
         "md_to_img_node": MarkDownToImgNode(),
         "document_split_node": DocumentSplitNode(),
         "item_name_recognition_node": ItemNameRecognitionNode(),
@@ -75,11 +79,13 @@ def import_graph() -> CompiledStateGraph:
     work_flow.add_conditional_edges("entry_node", import_router, {
         "pdf_to_md_node": "pdf_to_md_node",  # key:路由函数的返回值 value:节点的名字
         "md_to_img_node": "md_to_img_node",
+        "parse_to_md_node": "parse_to_md_node",
         END: END
     })
 
     # 5.2 定义业务边
     work_flow.add_edge("pdf_to_md_node", "md_to_img_node")
+    work_flow.add_edge("parse_to_md_node", "md_to_img_node")
     work_flow.add_edge("md_to_img_node", "document_split_node")
     work_flow.add_edge("document_split_node", "item_name_recognition_node")
     work_flow.add_edge("item_name_recognition_node", "embedding_chunks_node")
@@ -116,8 +122,8 @@ def run_import_graph():
     # 1. 定义运行graph流程的状态
 
     graph_state = {
-        "import_file_path": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
-        "file_dir": r"F:\agent\0CODE\shopkeeper_brainer\knowledge\processor\import_processor\temp_dir"
+        "import_file_path": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir\万用表的使用.pdf",
+        "file_dir": r"<PROJECT_ROOT>\knowledge\processor\import_processor\temp_dir"
 
     }
 

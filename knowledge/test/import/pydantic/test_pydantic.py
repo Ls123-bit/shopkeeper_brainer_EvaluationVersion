@@ -42,7 +42,7 @@ s1 = Student(name="张三", age=18, score=95.5)#s1是Student类的类型
 # # # {'name': '赵六', 'age': 22, 'score': 0.0}   ← hobby 被丢弃了
 #
 # # 8. 从字典创建（模拟后端返回数据)
-data = {"name": "孙七", "age": 19, "score": 85, "email": "sun7@test.com"}
+data = {"name": "张三", "age": 19, "score": 85, "email": "user@example.com"}
 s6 = Student(**data)  # ** 解包字典，等价于 Student(name="孙七", age=19, ...)
 print(s6)
 

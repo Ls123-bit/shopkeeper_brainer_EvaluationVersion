@@ -10,7 +10,7 @@ client = OpenAI(
 
 # 创建聊天完成请求
 completion = client.chat.completions.create(
-    model="qwen3-vl-flash",
+    model=os.getenv("VL_MODEL", "qwen3-vl-plus"),
     messages=[
         {
             "role": "user",
